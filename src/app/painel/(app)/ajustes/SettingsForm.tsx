@@ -1,0 +1,105 @@
+"use client";
+
+import { useActionState } from "react";
+import { saveSettings } from "./actions";
+import type { Business } from "@/lib/types";
+import { formatPhone } from "@/lib/format";
+
+const MIN_ADVANCE = [
+  [0, "Sem mínimo"], [15, "15 minutos"], [30, "30 minutos"], [60, "1 hora"], [120, "2 horas"],
+  [180, "3 horas"], [360, "6 horas"], [720, "12 horas"], [1440, "1 dia"], [2880, "2 dias"],
+] as const;
+const MAX_DAYS = [7, 14, 21, 30, 45, 60, 90];
+const BUFFER = [0, 5, 10, 15, 20, 30];
+const STEP = [10, 15, 20, 30, 60];
+
+export function SettingsForm({ business: b }: { business: Business }) {
+  const [state, action, pending] = useActionState(saveSettings, undefined);
+  return (
+    <form action={action} className="space-y-6">
+      <section className="card space-y-4">
+        <h2 className="font-semibold text-navy">Dados do estabelecimento</h2>
+        <div>
+          <label className="label">Nome</label>
+          <input name="name" defaultValue={b.name} required className="input" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">WhatsApp / telefone</label>
+            <input name="phone" inputMode="tel" defaultValue={formatPhone(b.phone)} placeholder="(41) 99999-9999" className="input" />
+          </div>
+          <div>
+            <label className="label">Endereço</label>
+            <input name="address" defaultValue={b.address ?? ""} placeholder="Rua, número, bairro, cidade" className="input" />
+          </div>
+        </div>
+        <div>
+          <label className="label">Recado para o cliente (aparece no link)</label>
+          <textarea name="about" defaultValue={b.about ?? ""} rows={2} maxLength={300} className="input" placeholder="Ex.: Chegue 5 minutos antes. Aceitamos Pix e cartão." />
+        </div>
+      </section>
+
+      <section className="card space-y-4">
+        <h2 className="font-semibold text-navy">Como o cliente agenda</h2>
+        <div className="space-y-2">
+          {[
+            ["auto", "O cliente agenda sozinho", "O horário já fica confirmado na hora."],
+            ["approval", "O cliente pede e eu confirmo", "O pedido aparece na agenda e você aceita ou recusa."],
+            ["off", "Só eu marco os horários", "O link mostra seus contatos, mas não deixa agendar."],
+          ].map(([value, title, desc]) => (
+            <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+              <input type="radio" name="booking_mode" value={value} defaultChecked={b.booking_mode === value} className="mt-1 accent-coral" />
+              <span><span className="block text-sm font-semibold">{title}</span><span className="text-sm text-slate-500">{desc}</span></span>
+            </label>
+          ))}
+        </div>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="allow_choose_professional" defaultChecked={b.allow_choose_professional} className="mt-1 h-4 w-4 accent-coral" />
+          <span className="text-sm"><span className="font-semibold">Cliente escolhe o profissional</span><br /><span className="text-slate-500">Desligado: o sistema escolhe quem estiver livre.</span></span>
+        </label>
+      </section>
+
+      <section className="card space-y-4">
+        <h2 className="font-semibold text-navy">Regras de horário</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">Antecedência mínima</label>
+            <select name="min_advance_minutes" defaultValue={b.min_advance_minutes} className="input">
+              {MIN_ADVANCE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {!MIN_ADVANCE.some(([v]) => v === b.min_advance_minutes) && <option value={b.min_advance_minutes}>{b.min_advance_minutes} min</option>}
+            </select>
+            <p className="hint mt-1">Ex.: 1 hora = ninguém marca para daqui a 20 minutos.</p>
+          </div>
+          <div>
+            <label className="label">Agendar com até</label>
+            <select name="max_advance_days" defaultValue={b.max_advance_days} className="input">
+              {MAX_DAYS.map((v) => <option key={v} value={v}>{v} dias de antecedência</option>)}
+              {!MAX_DAYS.includes(b.max_advance_days) && <option value={b.max_advance_days}>{b.max_advance_days} dias</option>}
+            </select>
+          </div>
+          <div>
+            <label className="label">Intervalo entre clientes</label>
+            <select name="buffer_minutes" defaultValue={b.buffer_minutes} className="input">
+              {BUFFER.map((v) => <option key={v} value={v}>{v === 0 ? "Sem intervalo" : `${v} minutos`}</option>)}
+            </select>
+            <p className="hint mt-1">Tempo livre depois de cada atendimento (limpeza, descanso).</p>
+          </div>
+          <div>
+            <label className="label">Horários aparecem a cada</label>
+            <select name="slot_step_minutes" defaultValue={b.slot_step_minutes} className="input">
+              {STEP.map((v) => <option key={v} value={v}>{v === 60 ? "1 hora" : `${v} minutos`}</option>)}
+            </select>
+            <p className="hint mt-1">Ex.: 15 min = 9:00, 9:15, 9:30...</p>
+          </div>
+        </div>
+        <p className="hint">O horário de almoço e os dias de trabalho ficam em Equipe.</p>
+      </section>
+
+      <div className="flex items-center gap-3 pb-6">
+        <button className="btn-primary px-6" disabled={pending}>{pending ? "Salvando..." : "Salvar ajustes"}</button>
+        {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
+        {state?.ok && !state.error && <span className="text-sm text-emerald-700">Salvo ✓</span>}
+      </div>
+    </form>
+  );
+}

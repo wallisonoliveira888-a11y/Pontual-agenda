@@ -1,0 +1,208 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireBusiness } from "@/lib/owner";
+import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekdayName } from "@/lib/time";
+import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
+import { setAppointmentStatus } from "./actions";
+import type { Professional } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Agenda" };
+
+type Appt = {
+  id: string;
+  professional_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: "pending" | "confirmed" | "done" | "no_show" | "cancelled";
+  services_label: string;
+  price_cents: number | null;
+  notes: string | null;
+  source: string;
+  customers: { name: string; phone: string } | null;
+};
+
+const STATUS: Record<Appt["status"], { label: string; cls: string }> = {
+  pending: { label: "Aguardando sua confirmação", cls: "bg-amber-100 text-amber-800" },
+  confirmed: { label: "Confirmado", cls: "bg-sky-100 text-sky-800" },
+  done: { label: "Concluído", cls: "bg-emerald-100 text-emerald-800" },
+  no_show: { label: "Faltou", cls: "bg-red-100 text-red-700" },
+  cancelled: { label: "Cancelado", cls: "bg-slate-200 text-slate-600" },
+};
+
+function StatusButton({ id, status, label, className }: { id: string; status: string; label: string; className: string }) {
+  return (
+    <form action={setAppointmentStatus}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value={status} />
+      <button className={`${className} px-3 py-1.5 text-xs`}>{label}</button>
+    </form>
+  );
+}
+
+export default async function AgendaPage({ searchParams }: PageProps<"/painel">) {
+  const { supabase, business } = await requireBusiness();
+  const sp = await searchParams;
+  const tz = business.timezone;
+  const today = dateKey(new Date(), tz);
+  const day = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
+  const profFilter = typeof sp.p === "string" ? sp.p : "";
+
+  const from = localToDate(day, "00:00", tz).toISOString();
+  const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
+
+  const [{ data: professionals }, { data: appts }, { data: pending }] = await Promise.all([
+    supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
+    supabase
+      .from("appointments")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, customers(name, phone)")
+      .eq("business_id", business.id)
+      .gte("starts_at", from)
+      .lt("starts_at", to)
+      .order("starts_at")
+      .returns<Appt[]>(),
+    supabase
+      .from("appointments")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, customers(name, phone)")
+      .eq("business_id", business.id)
+      .eq("status", "pending")
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at")
+      .returns<Appt[]>(),
+  ]);
+
+  const profs = professionals ?? [];
+  const profName = (id: string) => profs.find((p) => p.id === id)?.name ?? "";
+  const list = (appts ?? []).filter((a) => !profFilter || a.professional_id === profFilter);
+  const active = list.filter((a) => a.status !== "cancelled");
+  const expected = active.filter((a) => a.status !== "no_show").reduce((t, a) => t + (a.price_cents ?? 0), 0);
+  const done = active.filter((a) => a.status === "done").reduce((t, a) => t + (a.price_cents ?? 0), 0);
+  const q = (d: string) => `/painel?d=${d}${profFilter ? `&p=${profFilter}` : ""}`;
+  const pendingOther = (pending ?? []).filter((a) => dateKey(new Date(a.starts_at), tz) !== day);
+
+  return (
+    <div className="space-y-5">
+      {sp.bemvindo && (
+        <div className="card border-coral/30 bg-coral/5">
+          <p className="font-semibold text-navy">Sua agenda está pronta! 🎉</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Próximos passos: coloque os preços em <Link href="/painel/servicos" className="font-semibold text-coral underline">Serviços</Link>,
+            confira seus horários em <Link href="/painel/equipe" className="font-semibold text-coral underline">Equipe</Link> e
+            mande seu link para os clientes (em <Link href="/painel/ajustes" className="font-semibold text-coral underline">Ajustes</Link>).
+          </p>
+        </div>
+      )}
+
+      {pendingOther.length > 0 && (
+        <div className="card border-amber-300 bg-amber-50">
+          <p className="font-semibold text-amber-900">{pendingOther.length} pedido(s) aguardando sua confirmação</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {pendingOther.slice(0, 5).map((a) => {
+              const d = dateKey(new Date(a.starts_at), tz);
+              return (
+                <li key={a.id}>
+                  <Link href={q(d)} className="text-amber-900 underline">
+                    {weekdayName(d, true)} {dayLabel(d)} às {timeLabel(a.starts_at, tz)}: {a.customers?.name} ({a.services_label})
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold capitalize text-navy">{day === today ? "Hoje" : longDayLabel(day)}</h1>
+          {day === today && <p className="text-sm capitalize text-slate-500">{longDayLabel(day)}</p>}
+        </div>
+        <Link href={`/painel/novo?d=${day}`} className="btn-primary">+ Novo horário</Link>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={q(addDays(day, -1))} className="btn-ghost px-3 py-2" aria-label="Dia anterior">‹</Link>
+        {day !== today && <Link href={q(today)} className="btn-ghost px-3 py-2">Hoje</Link>}
+        <Link href={q(addDays(day, 1))} className="btn-ghost px-3 py-2" aria-label="Próximo dia">›</Link>
+        <form action="/painel" className="flex items-center gap-2">
+          {profFilter && <input type="hidden" name="p" value={profFilter} />}
+          <input type="date" name="d" defaultValue={day} className="input w-auto py-2 text-sm" />
+          <button className="btn-ghost px-3 py-2">Ir</button>
+        </form>
+        {profs.length > 1 && (
+          <div className="flex flex-wrap gap-1">
+            <Link href={`/painel?d=${day}`} className={`rounded-full px-3 py-1.5 text-xs font-medium ${!profFilter ? "bg-navy text-white" : "bg-white text-slate-600 border border-slate-200"}`}>Todos</Link>
+            {profs.map((p) => (
+              <Link key={p.id} href={`/painel?d=${day}&p=${p.id}`} className={`rounded-full px-3 py-1.5 text-xs font-medium ${profFilter === p.id ? "bg-navy text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
+                {p.name}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="card p-3"><p className="text-2xl font-bold text-navy">{active.length}</p><p className="hint">atendimentos</p></div>
+        <div className="card p-3"><p className="text-lg font-bold text-navy">{formatMoney(expected) || "R$ 0,00"}</p><p className="hint">previsto</p></div>
+        <div className="card p-3"><p className="text-lg font-bold text-emerald-700">{formatMoney(done) || "R$ 0,00"}</p><p className="hint">concluído</p></div>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="card py-10 text-center text-slate-500">
+          Nenhum horário marcado para este dia.
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {list.map((a) => {
+            const st = STATUS[a.status];
+            const phone = a.customers?.phone ?? "";
+            const hasPhone = /^\d{8,}$/.test(phone);
+            return (
+              <li key={a.id} className={`card ${a.status === "cancelled" ? "opacity-60" : ""}`}>
+                <div className="flex items-start gap-3">
+                  <div className="w-14 shrink-0 text-center">
+                    <p className="text-lg font-bold text-navy">{timeLabel(a.starts_at, tz)}</p>
+                    <p className="hint">{timeLabel(a.ends_at, tz)}</p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold">{a.customers?.name ?? "Cliente"}</p>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      {a.services_label}
+                      {a.price_cents !== null && <> · {formatMoney(a.price_cents)}</>}
+                      {profs.length > 1 && <> · com {profName(a.professional_id)}</>}
+                    </p>
+                    {hasPhone && (
+                      <a href={whatsappLink(phone)} target="_blank" className="text-sm text-emerald-700 hover:underline">
+                        WhatsApp {formatPhone(phone)}
+                      </a>
+                    )}
+                    {a.notes && <p className="mt-1 text-sm italic text-slate-500">“{a.notes}”</p>}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {a.status === "pending" && (
+                        <>
+                          <StatusButton id={a.id} status="confirmed" label="Aceitar" className="btn-primary" />
+                          <StatusButton id={a.id} status="cancelled" label="Recusar" className="btn-danger" />
+                        </>
+                      )}
+                      {a.status === "confirmed" && (
+                        <>
+                          <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
+                          <StatusButton id={a.id} status="no_show" label="Faltou" className="btn-ghost" />
+                          <StatusButton id={a.id} status="cancelled" label="Cancelar" className="btn-danger" />
+                        </>
+                      )}
+                      {(a.status === "done" || a.status === "no_show" || a.status === "cancelled") && (
+                        <StatusButton id={a.id} status="confirmed" label="Desfazer" className="btn-ghost" />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

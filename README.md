@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pontual Agenda
 
-## Getting Started
+Agendamento online para barbearias e salões de beleza (SaaS: cada estabelecimento tem seu link).
 
-First, run the development server:
+- **Cliente:** agenda pelo link `pontualagenda.com.br/<estabelecimento>`, sem criar conta (só nome e WhatsApp).
+- **Dono:** painel em `/painel` (celular ou computador, pode instalar na tela inicial).
+
+## O que já funciona (Fases 1 e 2)
+
+- Cadastro e login do dono (e-mail e senha, recuperação de senha).
+- Criação do estabelecimento com link próprio, já com os serviços iniciais
+  (Corte 30 min, Barba 30 min, Pezinho 15 min, Sobrancelha 15 min, preços em branco).
+- **Serviços:** cadastrar, editar nome/tempo/preço, ativar/desativar, excluir.
+- **Combinações:** tempo e preço especial quando o cliente escolhe vários serviços (ex.: Corte + Barba = 45 min).
+- **Equipe:** profissionais, dias e horários de trabalho, almoço, folgas e bloqueios.
+- **Ajustes:** modo de agendamento (cliente agenda sozinho / cliente pede e dono confirma / só o dono marca),
+  cliente escolhe o profissional ou não, antecedência mínima e máxima, intervalo entre clientes,
+  de quantos em quantos minutos os horários aparecem.
+- **Agenda do dia:** ver horários, aceitar/recusar pedidos, concluir, marcar falta, cancelar, desfazer,
+  filtro por profissional, total previsto e concluído.
+- **Novo horário pelo dono:** com sugestão de horários livres e opção de encaixar.
+- **Link do cliente:** serviços → profissional (ou sem preferência) → dia e horário → nome e WhatsApp → pronto.
+  Quando o dia está lotado, sugere o próximo dia livre. Botão para salvar na agenda do celular.
+
+## Tecnologia
+
+Next.js (PWA) na Vercel + Supabase (banco de dados e login).
+O banco inteiro está em [`supabase/schema.sql`](supabase/schema.sql), com regras de segurança
+(cada dono só vê os próprios dados) e checagem de conflito de horário no próprio banco.
+
+## Variáveis de ambiente
+
+Veja [`.env.example`](.env.example).
+
+## Rodar no computador (para programadores)
 
 ```bash
+npm install
+cp .env.example .env.local   # e preencha
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,0 +1,63 @@
+"use server";
+
+import { getBusinessBySlug } from "./data";
+import { availableSlots } from "@/lib/availability";
+import { addDays, dateKey, localToDate } from "@/lib/time";
+
+export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
+  const { supabase, business } = await getBusinessBySlug(slug);
+  if (!business || business.booking_mode === "off") return { times: [], nextDate: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !serviceIds.length) return { times: [], nextDate: null };
+  const opts = { serviceIds, professionalId: business.allow_choose_professional ? professionalId : null };
+  const { slots } = await availableSlots(supabase, business, { ...opts, date });
+  if (slots.length) return { times: slots.map((s) => s.time), nextDate: null };
+
+  // Lotado: procura o próximo dia com horário livre
+  const last = dateKey(new Date(Date.now() + business.max_advance_days * 86400000), business.timezone);
+  let d = date;
+  for (let i = 0; i < 21; i++) {
+    d = addDays(d, 1);
+    if (d > last) break;
+    const next = await availableSlots(supabase, business, { ...opts, date: d });
+    if (next.slots.length) return { times: [], nextDate: d };
+  }
+  return { times: [], nextDate: null };
+}
+
+export type BookResult =
+  | { ok: true; status: string; professional: string; startsAt: string; endsAt: string; services: string; priceCents: number | null }
+  | { ok: false; error: string };
+
+export async function bookAppointment(input: {
+  slug: string;
+  date: string;
+  time: string;
+  serviceIds: string[];
+  professionalId: string | null;
+  name: string;
+  phone: string;
+}): Promise<BookResult> {
+  const { supabase, business } = await getBusinessBySlug(input.slug);
+  if (!business) return { ok: false, error: "Estabelecimento não encontrado." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
+    return { ok: false, error: "Escolha um horário." };
+  }
+  const { data, error } = await supabase.rpc("book_appointment", {
+    p_slug: business.slug,
+    p_professional_id: input.professionalId,
+    p_service_ids: input.serviceIds,
+    p_starts_at: localToDate(input.date, input.time, business.timezone).toISOString(),
+    p_name: input.name,
+    p_phone: input.phone,
+  });
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: true,
+    status: data.status,
+    professional: data.professional,
+    startsAt: data.starts_at,
+    endsAt: data.ends_at,
+    services: data.services,
+    priceCents: data.price_cents,
+  };
+}

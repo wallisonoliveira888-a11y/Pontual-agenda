@@ -1,0 +1,57 @@
+export type DaySchedule = {
+  open: boolean;
+  start?: string;
+  end?: string;
+  break_start?: string;
+  break_end?: string;
+};
+export type Schedule = Record<string, DaySchedule>;
+
+export type Business = {
+  id: string;
+  owner_id: string;
+  name: string;
+  slug: string;
+  business_type: string;
+  phone: string | null;
+  address: string | null;
+  about: string | null;
+  timezone: string;
+  booking_mode: "auto" | "approval" | "off";
+  allow_choose_professional: boolean;
+  min_advance_minutes: number;
+  max_advance_days: number;
+  buffer_minutes: number;
+  slot_step_minutes: number;
+};
+
+export type Professional = {
+  id: string;
+  business_id: string;
+  name: string;
+  active: boolean;
+  sort: number;
+  schedule: Schedule;
+};
+
+export type Service = {
+  id: string;
+  business_id: string;
+  name: string;
+  duration_min: number;
+  price_cents: number | null;
+  active: boolean;
+  sort: number;
+};
+
+export type Combo = {
+  id: string;
+  business_id: string;
+  name: string;
+  duration_min: number;
+  price_cents: number | null;
+  active: boolean;
+  combo_services: { service_id: string }[];
+};
+
+export type Busy = { professional_id: string; starts_at: string; ends_at: string };
