@@ -9,11 +9,12 @@ export const getOwner = cache(async () => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
-  const { data: business } = await supabase
+  const { data: business, error } = await supabase
     .from("businesses")
     .select("*")
     .eq("owner_id", user.id)
     .maybeSingle<Business>();
+  if (error) throw new Error(`Erro ao carregar o estabelecimento: ${error.message}`);
   return { supabase, user, business };
 });
 

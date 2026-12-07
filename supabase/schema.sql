@@ -507,3 +507,13 @@ grant execute on function public.create_business(text, text, text, text) to auth
 grant execute on function public.owner_book(uuid, uuid[], timestamptz, text, text, text, boolean) to authenticated;
 revoke execute on function public.create_business(text, text, text, text) from anon;
 revoke execute on function public.owner_book(uuid, uuid[], timestamptz, text, text, text, boolean) from anon;
+
+-- ---------------------------------------------------------------------
+-- Permissões das tabelas (projetos novos do Supabase não liberam as tabelas sozinhos).
+-- As regras de segurança (RLS) acima continuam valendo: cada dono só vê o que é dele.
+grant usage on schema public to anon, authenticated;
+grant select on public.businesses, public.professionals, public.services,
+  public.combos, public.combo_services to anon;
+grant select, insert, update, delete on public.businesses, public.professionals, public.blocks,
+  public.services, public.combos, public.combo_services, public.customers,
+  public.appointments, public.appointment_services to authenticated;
