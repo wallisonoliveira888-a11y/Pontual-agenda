@@ -2,6 +2,8 @@
 
 Agendamento online para barbearias e salões de beleza (SaaS: cada estabelecimento tem seu link).
 
+No ar (teste): https://pontual-agenda.vercel.app
+
 - **Cliente:** agenda pelo link `pontualagenda.com.br/<estabelecimento>`, sem criar conta (só nome e WhatsApp).
 - **Dono:** painel em `/painel` (celular ou computador, pode instalar na tela inicial).
 
