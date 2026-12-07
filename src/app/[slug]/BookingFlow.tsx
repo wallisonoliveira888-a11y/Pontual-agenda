@@ -120,7 +120,7 @@ export function BookingFlow(props: {
           {pending && <p className="mt-1 text-sm text-slate-500">O estabelecimento vai confirmar seu horário.</p>}
         </div>
         <div className="rounded-xl bg-paper p-3 text-left text-sm">
-          <p className="font-semibold capitalize">{longDayLabel(date!)} às {timeLabel(result.startsAt, props.timezone)}</p>
+          <p className="font-semibold first-letter:uppercase">{longDayLabel(date!)} às {timeLabel(result.startsAt, props.timezone)}</p>
           <p>{result.services}{result.priceCents !== null && <> · {formatMoney(result.priceCents)}</>}</p>
           <p className="text-slate-500">com {result.professional}</p>
         </div>
@@ -251,7 +251,7 @@ export function BookingFlow(props: {
 
         {date && (
           <div className="card">
-            <p className="mb-3 text-sm font-medium capitalize text-slate-600">{longDayLabel(date)}</p>
+            <p className="mb-3 text-sm font-medium first-letter:uppercase text-slate-600">{longDayLabel(date)}</p>
             {loadingSlots || !slots ? (
               <p className="text-sm text-slate-500">Buscando horários...</p>
             ) : slots.times.length === 0 ? (
@@ -293,7 +293,7 @@ export function BookingFlow(props: {
       {back("time")}
       <h2 className="text-lg font-semibold text-navy">Seus dados</h2>
       <div className="card space-y-1 text-sm">
-        <p className="font-semibold capitalize">{longDayLabel(date!)} às {time}</p>
+        <p className="font-semibold first-letter:uppercase">{longDayLabel(date!)} às {time}</p>
         <p>{summary?.label} · {formatDuration(summary?.duration ?? 0)}</p>
         {prof && <p className="text-slate-500">com {prof.name}</p>}
         {summary?.price !== null && summary?.price !== undefined && <p className="font-semibold">{formatMoney(summary.price)}</p>}

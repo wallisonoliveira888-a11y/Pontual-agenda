@@ -112,8 +112,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold capitalize text-navy">{day === today ? "Hoje" : longDayLabel(day)}</h1>
-          {day === today && <p className="text-sm capitalize text-slate-500">{longDayLabel(day)}</p>}
+          <h1 className="text-xl font-bold first-letter:uppercase text-navy">{day === today ? "Hoje" : longDayLabel(day)}</h1>
+          {day === today && <p className="text-sm first-letter:uppercase text-slate-500">{longDayLabel(day)}</p>}
         </div>
         <Link href={`/painel/novo?d=${day}`} className="btn-primary">+ Novo horário</Link>
       </div>
