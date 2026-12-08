@@ -18,6 +18,7 @@ type Appt = {
   price_cents: number | null;
   notes: string | null;
   source: string;
+  recurring_id: string | null;
   customers: { name: string; phone: string } | null;
 };
 
@@ -50,11 +51,13 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const from = localToDate(day, "00:00", tz).toISOString();
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
+  await supabase.rpc("ensure_recurring"); // reserva os próximos horários dos clientes fixos
+
   const [{ data: professionals }, { data: appts }, { data: pending }] = await Promise.all([
     supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, recurring_id, customers(name, phone)")
       .eq("business_id", business.id)
       .gte("starts_at", from)
       .lt("starts_at", to)
@@ -62,7 +65,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       .returns<Appt[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, recurring_id, customers(name, phone)")
       .eq("business_id", business.id)
       .eq("status", "pending")
       .gte("starts_at", new Date().toISOString())
@@ -166,6 +169,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold">{a.customers?.name ?? "Cliente"}</p>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
+                      {a.recurring_id && (
+                        <Link href="/painel/fixos" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">🔁 Fixo</Link>
+                      )}
                     </div>
                     <p className="text-sm text-slate-600">
                       {a.services_label}
@@ -189,7 +195,22 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                         <>
                           <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
                           <StatusButton id={a.id} status="no_show" label="Faltou" className="btn-ghost" />
-                          <StatusButton id={a.id} status="cancelled" label="Cancelar" className="btn-danger" />
+                          <StatusButton id={a.id} status="cancelled" label={a.recurring_id ? "Pular esta data" : "Cancelar"} className="btn-danger" />
+                          {!a.recurring_id && a.customers && (
+                            <Link
+                              className="btn-ghost px-3 py-1.5 text-xs"
+                              href={`/painel/fixos?${new URLSearchParams({
+                                nome: a.customers.name,
+                                tel: /^\d{8,}$/.test(a.customers.phone) ? a.customers.phone : "",
+                                prof: a.professional_id,
+                                data: dateKey(new Date(a.starts_at), tz),
+                                hora: timeLabel(a.starts_at, tz),
+                                appt: a.id,
+                              })}#novo`}
+                            >
+                              🔁 Tornar fixo
+                            </Link>
+                          )}
                         </>
                       )}
                       {(a.status === "done" || a.status === "no_show" || a.status === "cancelled") && (

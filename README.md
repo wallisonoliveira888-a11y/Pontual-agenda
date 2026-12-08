@@ -24,10 +24,12 @@ No ar (teste): https://pontual-agenda.vercel.app
 - **Link do cliente:** serviços → profissional (ou sem preferência) → dia e horário → nome e WhatsApp → pronto.
   Quando o dia está lotado, sugere o próximo dia livre. Botão para salvar na agenda do celular.
 
+- **Clientes fixos:** dia e horário que se repetem (semanal, quinzenal, mensal...), reservados sozinhos na agenda; pular uma data, editar ou encerrar.
+
 ## Tecnologia
 
 Next.js (PWA) na Vercel + Supabase (banco de dados e login).
-O banco inteiro está em [`supabase/schema.sql`](supabase/schema.sql), com regras de segurança
+O banco está em [`supabase/schema.sql`](supabase/schema.sql) mais as atualizações em [`supabase/migrations/`](supabase/migrations) (rodar em ordem), com regras de segurança
 (cada dono só vê os próprios dados) e checagem de conflito de horário no próprio banco.
 
 ## Variáveis de ambiente
