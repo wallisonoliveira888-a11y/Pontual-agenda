@@ -31,6 +31,7 @@ export function OnboardingForm({ ownerName }: { ownerName: string }) {
           <select className="input" id="business_type" name="business_type" defaultValue="barbearia">
             <option value="barbearia">Barbearia</option>
             <option value="salao">Salão de beleza</option>
+            <option value="estetica">Estética</option>
           </select>
         </div>
         <div>
