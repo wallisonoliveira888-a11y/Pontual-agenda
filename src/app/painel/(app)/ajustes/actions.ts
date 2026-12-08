@@ -25,6 +25,11 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     max_advance_days: int(formData.get("max_advance_days")),
     buffer_minutes: int(formData.get("buffer_minutes")),
     slot_step_minutes: int(formData.get("slot_step_minutes")),
+    ask_payment: formData.get("ask_payment") === "on",
+    cash_closing_enabled: formData.get("cash_closing_enabled") === "on",
+    pending_days_mode: ["off", "warn", "lock"].includes(String(formData.get("pending_days_mode")))
+      ? String(formData.get("pending_days_mode"))
+      : "warn",
   };
   const { error } = await supabase.from("businesses").update(payload).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };

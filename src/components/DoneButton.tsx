@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import { concludeAppointment } from "@/app/painel/(app)/actions";
+import { PAYMENT_METHODS } from "@/lib/cash";
+import { moneyInputValue } from "@/lib/format";
+
+/** Botão "Concluir" que pergunta como o cliente pagou. */
+export function DoneButton({ id, priceCents }: { id: string; priceCents: number | null }) {
+  const [open, setOpen] = useState(false);
+  const [method, setMethod] = useState("pix");
+  if (!open) {
+    return (
+      <button type="button" className="btn-dark px-3 py-1.5 text-xs" onClick={() => setOpen(true)}>✓ Concluir</button>
+    );
+  }
+  return (
+    <form action={concludeAppointment} className="w-full space-y-2 rounded-xl border border-slate-200 bg-paper p-3">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="payment_method" value={method} />
+      <p className="text-sm font-medium">Como pagou?</p>
+      <div className="flex flex-wrap gap-2">
+        {PAYMENT_METHODS.map((m) => (
+          <button
+            type="button" key={m.value} onClick={() => setMethod(m.value)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium ${method === m.value ? "border-navy bg-navy text-white" : "border-slate-300 bg-white"}`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-sm text-slate-600">Valor R$</label>
+        <input name="paid" inputMode="decimal" defaultValue={moneyInputValue(priceCents)} placeholder="0,00" className="input w-28 py-1.5 text-sm" />
+        <button className="btn-dark px-3 py-1.5 text-xs">Confirmar</button>
+        <button type="button" className="text-xs text-slate-500" onClick={() => setOpen(false)}>Voltar</button>
+      </div>
+    </form>
+  );
+}

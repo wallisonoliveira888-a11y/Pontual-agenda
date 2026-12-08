@@ -25,6 +25,8 @@ No ar (teste): https://pontual-agenda.vercel.app
   Quando o dia está lotado, sugere o próximo dia livre. Botão para salvar na agenda do celular.
 
 - **Clientes fixos:** dia e horário que se repetem (semanal, quinzenal, mensal...), reservados sozinhos na agenda; pular uma data, editar ou encerrar.
+- **Finalizar o dia:** baixa em todos de uma vez (marca só quem faltou), forma de pagamento e valor; aviso ou trava para dias que ficaram sem finalizar.
+- **Caixa:** faturado por dia, semana e mês, por forma de pagamento e por profissional, com fechamento de caixa (troco, contado, diferença).
 
 ## Tecnologia
 

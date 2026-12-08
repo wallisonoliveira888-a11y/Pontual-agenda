@@ -1,0 +1,179 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireBusiness } from "@/lib/owner";
+import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekday, weekdayName } from "@/lib/time";
+import { formatMoney } from "@/lib/format";
+import { PAYMENT_METHODS, paymentLabel, revenueOf } from "@/lib/cash";
+import { CloseCashForm } from "./CloseCashForm";
+import { reopenCash } from "./actions";
+
+export const metadata: Metadata = { title: "Caixa" };
+
+type Row = {
+  id: string; professional_id: string; starts_at: string; status: string; services_label: string;
+  price_cents: number | null; paid_cents: number | null; payment_method: string | null;
+  customers: { name: string } | null;
+};
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+function monthShift(date: string, n: number) {
+  const [y, m] = date.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + n, 1));
+  return dt.toISOString().slice(0, 10);
+}
+
+export default async function Page({ searchParams }: PageProps<"/painel/caixa">) {
+  const { supabase, business } = await requireBusiness();
+  const tz = business.timezone;
+  const sp = await searchParams;
+  const today = dateKey(new Date(), tz);
+  const day = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
+  const period = sp.p === "semana" || sp.p === "mes" ? sp.p : "dia";
+
+  let from = day, to = addDays(day, 1), title = day === today ? "Hoje" : longDayLabel(day), prev = addDays(day, -1), next = addDays(day, 1);
+  if (period === "semana") {
+    from = addDays(day, -((weekday(day) + 6) % 7)); // segunda
+    to = addDays(from, 7);
+    title = `Semana de ${dayLabel(from)} a ${dayLabel(addDays(from, 6))}`;
+    prev = addDays(from, -7); next = addDays(from, 7);
+  } else if (period === "mes") {
+    from = day.slice(0, 8) + "01";
+    to = monthShift(from, 1);
+    title = `${MONTHS[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`;
+    prev = monthShift(from, -1); next = to;
+  }
+
+  const [{ data }, { data: profs }, { data: closing }] = await Promise.all([
+    supabase.from("appointments")
+      .select("id, professional_id, starts_at, status, services_label, price_cents, paid_cents, payment_method, customers(name)")
+      .eq("business_id", business.id).in("status", ["done", "no_show"])
+      .gte("starts_at", localToDate(from, "00:00", tz).toISOString())
+      .lt("starts_at", localToDate(to, "00:00", tz).toISOString())
+      .order("starts_at").returns<Row[]>(),
+    supabase.from("professionals").select("id, name").eq("business_id", business.id).order("sort"),
+    period === "dia" && business.cash_closing_enabled
+      ? supabase.from("cash_closings").select("*").eq("business_id", business.id).eq("day", day).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const done = (data ?? []).filter((a) => a.status === "done");
+  const noShows = (data ?? []).filter((a) => a.status === "no_show").length;
+  const total = done.reduce((t, a) => t + revenueOf(a), 0);
+  const byMethod = [...PAYMENT_METHODS.map((m) => m.value), null].map((m) => ({
+    label: paymentLabel(m),
+    value: done.filter((a) => (a.payment_method ?? null) === m).reduce((t, a) => t + revenueOf(a), 0),
+    count: done.filter((a) => (a.payment_method ?? null) === m).length,
+  })).filter((x) => x.count > 0);
+  const byProf = (profs ?? []).map((p) => ({
+    name: p.name,
+    value: done.filter((a) => a.professional_id === p.id).reduce((t, a) => t + revenueOf(a), 0),
+    count: done.filter((a) => a.professional_id === p.id).length,
+  })).filter((x) => x.count > 0);
+  const cash = done.filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0);
+  const q = (d: string, p = period) => `/painel/caixa?d=${d}&p=${p}`;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-navy first-letter:uppercase">{title}</h1>
+        <div className="flex rounded-xl border border-slate-300 bg-white p-0.5 text-sm">
+          {(["dia", "semana", "mes"] as const).map((p) => (
+            <Link key={p} href={q(day, p)} className={`rounded-lg px-3 py-1.5 ${period === p ? "bg-navy text-white" : "text-slate-600"}`}>
+              {p === "dia" ? "Dia" : p === "semana" ? "Semana" : "Mês"}
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Link href={q(prev)} className="btn-ghost px-3 py-2">‹ Anterior</Link>
+        {day !== today && <Link href={q(today)} className="btn-ghost px-3 py-2">Hoje</Link>}
+        {next <= today && <Link href={q(next)} className="btn-ghost px-3 py-2">Próximo ›</Link>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="card p-3"><p className="text-xl font-bold text-emerald-700">{formatMoney(total) || "R$ 0,00"}</p><p className="hint">faturado</p></div>
+        <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length}</p><p className="hint">atendimentos</p></div>
+        <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length ? formatMoney(Math.round(total / done.length)) : "-"}</p><p className="hint">média por cliente</p></div>
+        <div className="card p-3"><p className="text-xl font-bold text-red-600">{noShows}</p><p className="hint">faltas</p></div>
+      </div>
+
+      {byMethod.length > 0 && (
+        <section className="card">
+          <h2 className="mb-2 font-semibold text-navy">Por forma de pagamento</h2>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {byMethod.map((m) => (
+              <li key={m.label} className="flex justify-between py-1.5"><span>{m.label} <span className="text-slate-400">({m.count})</span></span><b>{formatMoney(m.value)}</b></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {byProf.length > 1 && (
+        <section className="card">
+          <h2 className="mb-2 font-semibold text-navy">Por profissional</h2>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {byProf.map((p) => (
+              <li key={p.name} className="flex justify-between py-1.5"><span>{p.name} <span className="text-slate-400">({p.count})</span></span><b>{formatMoney(p.value)}</b></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {period === "dia" && business.cash_closing_enabled && (
+        <section className="card space-y-3">
+          <h2 className="font-semibold text-navy">Fechamento de caixa</h2>
+          {closing ? (
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-emerald-700">Caixa fechado ✓ às {timeLabel(closing.closed_at, tz)}</p>
+              <p>Faturado no dia: <b>{formatMoney(closing.total_cents ?? 0) || "R$ 0,00"}</b></p>
+              <p>Deveria ter na gaveta: <b>{formatMoney(closing.expected_cash_cents ?? 0) || "R$ 0,00"}</b></p>
+              {closing.counted_cents !== null && (
+                <p>
+                  Contado: <b>{formatMoney(closing.counted_cents) || "R$ 0,00"}</b>{" "}
+                  {(() => {
+                    const diff = closing.counted_cents - (closing.expected_cash_cents ?? 0);
+                    return diff === 0 ? <span className="text-emerald-700">(batendo)</span> : diff > 0 ? <span className="text-sky-700">(sobrando {formatMoney(diff)})</span> : <span className="text-red-600">(faltando {formatMoney(-diff)})</span>;
+                  })()}
+                </p>
+              )}
+              {closing.notes && <p className="italic text-slate-500">“{closing.notes}”</p>}
+              <form action={reopenCash} className="pt-2">
+                <input type="hidden" name="day" value={day} />
+                <button className="text-xs text-slate-400 hover:text-red-600">Reabrir caixa</button>
+              </form>
+            </div>
+          ) : day > today ? (
+            <p className="text-sm text-slate-500">Esse dia ainda não chegou.</p>
+          ) : (
+            <CloseCashForm day={day} cashCents={cash} />
+          )}
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="font-semibold text-navy">Atendimentos concluídos</h2>
+        {done.length === 0 ? (
+          <p className="card text-center text-sm text-slate-500">
+            Nenhum atendimento concluído {period === "dia" ? "neste dia" : period === "semana" ? "nesta semana" : "neste mês"}.
+            {period === "dia" && day <= today && <> <Link href={`/painel/finalizar?d=${day}`} className="font-semibold text-coral">Finalizar o dia</Link></>}
+          </p>
+        ) : (
+          <ul className="card divide-y divide-slate-100 py-1 text-sm">
+            {done.map((a) => {
+              const d = dateKey(new Date(a.starts_at), tz);
+              return (
+                <li key={a.id} className="flex items-center justify-between gap-3 py-2">
+                  <span>
+                    {period !== "dia" && <span className="text-slate-400">{weekdayName(d, true)} {dayLabel(d)} · </span>}
+                    {timeLabel(a.starts_at, tz)} · {a.customers?.name} <span className="text-slate-500">({a.services_label})</span>
+                  </span>
+                  <span className="shrink-0 text-right"><b>{formatMoney(revenueOf(a)) || "R$ 0,00"}</b><br /><span className="text-xs text-slate-400">{paymentLabel(a.payment_method)}</span></span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

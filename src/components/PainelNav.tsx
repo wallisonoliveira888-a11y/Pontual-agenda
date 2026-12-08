@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/painel", label: "Agenda" },
+  { href: "/painel/caixa", label: "Caixa" },
   { href: "/painel/fixos", label: "Fixos" },
   { href: "/painel/servicos", label: "Serviços" },
   { href: "/painel/equipe", label: "Equipe" },
@@ -16,7 +17,7 @@ export function PainelNav() {
   return (
     <nav className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2">
       {ITEMS.map((item) => {
-        const active = item.href === "/painel" ? path === "/painel" || path === "/painel/novo" : path.startsWith(item.href);
+        const active = item.href === "/painel" ? path === "/painel" || path === "/painel/novo" || path === "/painel/finalizar" : path.startsWith(item.href);
         return (
           <Link
             key={item.href}

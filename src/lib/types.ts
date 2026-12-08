@@ -23,6 +23,9 @@ export type Business = {
   max_advance_days: number;
   buffer_minutes: number;
   slot_step_minutes: number;
+  ask_payment: boolean;
+  pending_days_mode: "off" | "warn" | "lock";
+  cash_closing_enabled: boolean;
 };
 
 export type Professional = {

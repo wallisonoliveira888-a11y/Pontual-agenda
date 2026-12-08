@@ -5,6 +5,8 @@ import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekd
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { setAppointmentStatus } from "./actions";
 import type { Professional } from "@/lib/types";
+import { DoneButton } from "@/components/DoneButton";
+import { paymentLabel, revenueOf } from "@/lib/cash";
 
 export const metadata: Metadata = { title: "Agenda" };
 
@@ -16,6 +18,8 @@ type Appt = {
   status: "pending" | "confirmed" | "done" | "no_show" | "cancelled";
   services_label: string;
   price_cents: number | null;
+  paid_cents: number | null;
+  payment_method: string | null;
   notes: string | null;
   source: string;
   recurring_id: string | null;
@@ -57,7 +61,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
     supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, recurring_id, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customers(name, phone)")
       .eq("business_id", business.id)
       .gte("starts_at", from)
       .lt("starts_at", to)
@@ -65,7 +69,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       .returns<Appt[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, notes, source, recurring_id, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customers(name, phone)")
       .eq("business_id", business.id)
       .eq("status", "pending")
       .gte("starts_at", new Date().toISOString())
@@ -73,17 +77,45 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       .returns<Appt[]>(),
   ]);
 
+  // Dias anteriores com atendimentos sem baixa (nem concluído, nem falta, nem cancelado)
+  const todayStart = localToDate(today, "00:00", tz).toISOString();
+  const { data: unfinished } =
+    business.pending_days_mode === "off"
+      ? { data: [] as { starts_at: string }[] }
+      : await supabase
+          .from("appointments").select("starts_at")
+          .eq("business_id", business.id).in("status", ["pending", "confirmed"])
+          .lt("starts_at", todayStart).limit(1000);
+  const pendingDays = [...new Set((unfinished ?? []).map((a) => dateKey(new Date(a.starts_at), tz)))].sort();
+
   const profs = professionals ?? [];
   const profName = (id: string) => profs.find((p) => p.id === id)?.name ?? "";
   const list = (appts ?? []).filter((a) => !profFilter || a.professional_id === profFilter);
   const active = list.filter((a) => a.status !== "cancelled");
   const expected = active.filter((a) => a.status !== "no_show").reduce((t, a) => t + (a.price_cents ?? 0), 0);
-  const done = active.filter((a) => a.status === "done").reduce((t, a) => t + (a.price_cents ?? 0), 0);
+  const done = active.filter((a) => a.status === "done").reduce((t, a) => t + revenueOf(a), 0);
   const q = (d: string) => `/painel?d=${d}${profFilter ? `&p=${profFilter}` : ""}`;
   const pendingOther = (pending ?? []).filter((a) => dateKey(new Date(a.starts_at), tz) !== day);
 
+  const pendingBanner = pendingDays.length > 0 && (
+    <div className="card border-amber-300 bg-amber-50">
+      <p className="font-semibold text-amber-900">
+        {pendingDays.length === 1
+          ? `O dia ${dayLabel(pendingDays[0])} ficou sem finalizar.`
+          : `${pendingDays.length} dias ficaram sem finalizar.`}
+      </p>
+      <p className="mt-1 text-sm text-amber-900">Marque quem veio e quem faltou para o caixa ficar certo.</p>
+      <Link href="/painel/finalizar?d=pendentes" className="btn-dark mt-3">Finalizar {pendingDays.length > 1 ? "todos" : "agora"}</Link>
+    </div>
+  );
+  if (business.pending_days_mode === "lock" && pendingDays.length > 0) {
+    return <div className="space-y-4">{pendingBanner}<p className="text-sm text-slate-500">A agenda volta a aparecer depois de finalizar os dias pendentes. Você pode mudar isso em Ajustes.</p></div>;
+  }
+  const canFinalize = day <= today && list.some((a) => (a.status === "confirmed" || a.status === "pending") && new Date(a.starts_at) < new Date());
+
   return (
     <div className="space-y-5">
+      {pendingBanner}
       {sp.bemvindo && (
         <div className="card border-coral/30 bg-coral/5">
           <p className="font-semibold text-navy">Sua agenda está pronta! 🎉</p>
@@ -175,7 +207,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                     </div>
                     <p className="text-sm text-slate-600">
                       {a.services_label}
-                      {a.price_cents !== null && <> · {formatMoney(a.price_cents)}</>}
+                      {a.status === "done" && (a.paid_cents !== null || a.price_cents !== null) ? (
+                        <> · {formatMoney(revenueOf(a))}{a.payment_method && <> ({paymentLabel(a.payment_method)})</>}</>
+                      ) : (
+                        a.price_cents !== null && <> · {formatMoney(a.price_cents)}</>
+                      )}
                       {profs.length > 1 && <> · com {profName(a.professional_id)}</>}
                     </p>
                     {hasPhone && (
@@ -193,7 +229,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       )}
                       {a.status === "confirmed" && (
                         <>
-                          <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
+                          {business.ask_payment ? (
+                            <DoneButton id={a.id} priceCents={a.price_cents} />
+                          ) : (
+                            <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
+                          )}
                           <StatusButton id={a.id} status="no_show" label="Faltou" className="btn-ghost" />
                           <StatusButton id={a.id} status="cancelled" label={a.recurring_id ? "Pular esta data" : "Cancelar"} className="btn-danger" />
                           {!a.recurring_id && a.customers && (
@@ -223,6 +263,13 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
             );
           })}
         </ul>
+      )}
+
+      {canFinalize && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 bg-navy text-white">
+          <p className="text-sm">Acabou o expediente? Dê baixa em todos de uma vez.</p>
+          <Link href={`/painel/finalizar?d=${day}`} className="btn-primary">Finalizar o dia</Link>
+        </div>
       )}
     </div>
   );

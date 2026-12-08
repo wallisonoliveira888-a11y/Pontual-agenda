@@ -95,6 +95,26 @@ export function SettingsForm({ business: b }: { business: Business }) {
         <p className="hint">O horário de almoço e os dias de trabalho ficam em Equipe.</p>
       </section>
 
+      <section className="card space-y-4">
+        <h2 className="font-semibold text-navy">Atendimento e caixa</h2>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="ask_payment" defaultChecked={b.ask_payment} className="mt-1 h-4 w-4 accent-coral" />
+          <span className="text-sm"><span className="font-semibold">Perguntar a forma de pagamento ao concluir</span><br /><span className="text-slate-500">Dinheiro, Pix, cartão e o valor cobrado. Desligado: conclui com um toque.</span></span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="cash_closing_enabled" defaultChecked={b.cash_closing_enabled} className="mt-1 h-4 w-4 accent-coral" />
+          <span className="text-sm"><span className="font-semibold">Fechamento de caixa</span><br /><span className="text-slate-500">No fim do dia, confere o dinheiro da gaveta com o que foi recebido.</span></span>
+        </label>
+        <div>
+          <label className="label">Dias que ficaram sem finalizar</label>
+          <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">
+            <option value="warn">Avisar na agenda</option>
+            <option value="lock">Travar a agenda até finalizar</option>
+            <option value="off">Não avisar</option>
+          </select>
+        </div>
+      </section>
+
       <div className="flex items-center gap-3 pb-6">
         <button className="btn-primary px-6" disabled={pending}>{pending ? "Salvando..." : "Salvar ajustes"}</button>
         {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
