@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
-import { dateKey, dayLabel, daysSince } from "@/lib/time";
+import { dateKey, dayLabel, daysSince, sinceLabel } from "@/lib/time";
 import { formatMoney, formatPhone } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Clientes" };
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/clientes
       ) : (
         <ul className="card divide-y divide-slate-100 py-1">
           {list.map((c) => {
-            const days = c.last_visit ? daysSince(c.last_visit) : null;
+            const days = c.last_visit ? daysSince(c.last_visit, tz) : null;
             return (
               <li key={c.id}>
                 <Link href={`/painel/clientes/${c.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-paper">
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/clientes
                     {c.next_visit ? (
                       <p className="text-sky-700">volta {dayLabel(dateKey(new Date(c.next_visit), tz))}</p>
                     ) : days !== null ? (
-                      <p className={days >= 30 ? "text-amber-700" : "text-slate-500"}>há {days} dia(s)</p>
+                      <p className={days >= 30 ? "text-amber-700" : "text-slate-500"}>veio {sinceLabel(days)}</p>
                     ) : null}
                   </div>
                 </Link>

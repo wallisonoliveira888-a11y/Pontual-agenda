@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBusiness } from "@/lib/owner";
-import { dateKey, dayLabel, daysSince, timeLabel, weekdayName } from "@/lib/time";
+import { dateKey, dayLabel, daysSince, sinceLabel, timeLabel, weekdayName } from "@/lib/time";
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { paymentLabel, revenueOf } from "@/lib/cash";
 import { CustomerForm } from "./CustomerForm";
@@ -35,7 +35,7 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
   const total = done.reduce((t, a) => t + revenueOf(a), 0);
   const noShows = list.filter((a) => a.status === "no_show").length;
   const last = done[0];
-  const sinceLast = last ? daysSince(last.starts_at) : null;
+  const sinceLast = last ? daysSince(last.starts_at, tz) : null;
   const upcoming = list.filter((a) => (a.status === "confirmed" || a.status === "pending") && new Date(a.starts_at) > new Date()).reverse();
   const hasPhone = /^\d{8,}$/.test(c.phone);
   const profName = (pid: string) => profs?.find((p) => p.id === pid)?.name ?? "";
@@ -62,7 +62,7 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length}</p><p className="hint">visitas</p></div>
         <div className="card p-3"><p className="text-xl font-bold text-emerald-700">{formatMoney(total) || "R$ 0,00"}</p><p className="hint">gastou no total</p></div>
-        <div className="card p-3"><p className="text-xl font-bold text-navy">{sinceLast === null ? "-" : `${sinceLast} d`}</p><p className="hint">desde a última visita</p></div>
+        <div className="card p-3"><p className="text-xl font-bold text-navy">{sinceLast === null ? "-" : sinceLabel(sinceLast)}</p><p className="hint">última visita</p></div>
         <div className="card p-3"><p className={`text-xl font-bold ${noShows ? "text-red-600" : "text-navy"}`}>{noShows}</p><p className="hint">faltas</p></div>
       </div>
       {(favorite || avgGap) && (

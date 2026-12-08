@@ -77,7 +77,15 @@ export function hhmm(minutes: number): string {
 
 export const WEEKDAY_NAMES = WEEKDAYS;
 
-/** Quantos dias inteiros se passaram desde um instante. */
-export function daysSince(at: string | Date): number {
-  return Math.floor((Date.now() - new Date(at).getTime()) / 86400000);
+/** Quantos dias de calendário se passaram desde um instante (hoje = 0, ontem = 1). */
+export function daysSince(at: string | Date, tz = "America/Sao_Paulo"): number {
+  const a = dateKey(new Date(at), tz);
+  const b = dateKey(new Date(), tz);
+  return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8))) / 86400000);
+}
+
+export function sinceLabel(days: number): string {
+  if (days <= 0) return "hoje";
+  if (days === 1) return "ontem";
+  return `há ${days} dias`;
 }

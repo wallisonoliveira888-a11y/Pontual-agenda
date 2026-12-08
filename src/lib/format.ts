@@ -19,8 +19,9 @@ export function moneyInputValue(cents: number | null): string {
 }
 
 export function formatPhone(digits: string | null | undefined): string {
-  const d = (digits ?? "").replace(/\D/g, "");
-  if (d.startsWith("sem-telefone") || !d) return "";
+  if (!digits || digits.startsWith("sem-telefone")) return "";
+  const d = digits.replace(/\D/g, "");
+  if (!d) return "";
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return d;

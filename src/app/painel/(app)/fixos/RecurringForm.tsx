@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { saveRecurring } from "./actions";
 import type { Service } from "@/lib/types";
 import { formatDuration } from "@/lib/format";
-import { weekdayName } from "@/lib/time";
+import { weekday } from "@/lib/time";
 
 export type RecurringInitial = {
   id?: string;
@@ -109,7 +109,7 @@ export function RecurringForm(props: {
         <div>
           <label className="label">Primeira data</label>
           <input type="date" name="start_date" required className="input" value={f.startDate} onChange={(e) => set({ startDate: e.target.value })} />
-          {f.startDate && <p className="hint mt-1">Repete toda(o) {weekdayName(f.startDate)}.</p>}
+          {f.startDate && <p className="hint mt-1">Repete {["aos domingos", "às segundas", "às terças", "às quartas", "às quintas", "às sextas", "aos sábados"][weekday(f.startDate)]}.</p>}
         </div>
         <div>
           <label className="label">Horário</label>

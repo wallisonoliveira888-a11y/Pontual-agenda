@@ -96,7 +96,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/fixos">)
                 <div>
                   <p className="font-semibold">{r.customers?.name}</p>
                   <p className="text-sm text-slate-600">
-                    <span className="first-letter:uppercase">{weekdayName(r.start_date)}</span>, {FREQ[r.interval_weeks] ?? `a cada ${r.interval_weeks} semanas`}, às {r.start_time.slice(0, 5)}
+                    <span className="inline-block first-letter:uppercase">{weekdayName(r.start_date)}</span>, {FREQ[r.interval_weeks] ?? `a cada ${r.interval_weeks} semanas`}, às {r.start_time.slice(0, 5)}
                     {" · "}{svcName(r.service_ids)}
                     {profs.length > 1 && <> · com {profs.find((p) => p.id === r.professional_id)?.name}</>}
                   </p>
