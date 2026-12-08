@@ -27,6 +27,7 @@ No ar (teste): https://pontual-agenda.vercel.app
 - **Clientes fixos:** dia e horário que se repetem (semanal, quinzenal, mensal...), reservados sozinhos na agenda; pular uma data, editar ou encerrar.
 - **Finalizar o dia:** baixa em todos de uma vez (marca só quem faltou), forma de pagamento e valor; aviso ou trava para dias que ficaram sem finalizar.
 - **Caixa:** faturado por dia, semana e mês, por forma de pagamento e por profissional, com fechamento de caixa (troco, contado, diferença).
+- **Clientes:** lista com busca, visitas, faltas e quanto gastou; ficha com anotações, aniversário, histórico, serviço preferido e intervalo médio de volta.
 
 ## Tecnologia
 

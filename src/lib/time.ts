@@ -76,3 +76,8 @@ export function hhmm(minutes: number): string {
 }
 
 export const WEEKDAY_NAMES = WEEKDAYS;
+
+/** Quantos dias inteiros se passaram desde um instante. */
+export function daysSince(at: string | Date): number {
+  return Math.floor((Date.now() - new Date(at).getTime()) / 86400000);
+}

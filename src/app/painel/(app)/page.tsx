@@ -23,6 +23,7 @@ type Appt = {
   notes: string | null;
   source: string;
   recurring_id: string | null;
+  customer_id: string | null;
   customers: { name: string; phone: string } | null;
 };
 
@@ -61,7 +62,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
     supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)")
       .eq("business_id", business.id)
       .gte("starts_at", from)
       .lt("starts_at", to)
@@ -69,7 +70,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       .returns<Appt[]>(),
     supabase
       .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customers(name, phone)")
+      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)")
       .eq("business_id", business.id)
       .eq("status", "pending")
       .gte("starts_at", new Date().toISOString())
@@ -199,7 +200,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold">{a.customers?.name ?? "Cliente"}</p>
+                      {a.customer_id ? (
+                        <Link href={`/painel/clientes/${a.customer_id}`} className="font-semibold hover:underline">{a.customers?.name ?? "Cliente"}</Link>
+                      ) : (
+                        <p className="font-semibold">Cliente</p>
+                      )}
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
                       {a.recurring_id && (
                         <Link href="/painel/fixos" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">🔁 Fixo</Link>

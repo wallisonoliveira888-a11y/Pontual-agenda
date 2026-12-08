@@ -12,13 +12,15 @@ export function NewAppointmentForm(props: {
   combos: Combo[];
   professionals: { id: string; name: string }[];
   initialDate: string;
+  initialName?: string;
+  initialPhone?: string;
 }) {
   const [state, action, pending] = useActionState(createOwnerAppointment, undefined);
   const [selected, setSelected] = useState<string[]>([]);
   const [professionalId, setProfessionalId] = useState(props.professionals[0]?.id ?? "");
   const [date, setDate] = useState(props.initialDate);
   const [time, setTime] = useState("");
-  const [client, setClient] = useState({ name: "", phone: "", notes: "" });
+  const [client, setClient] = useState({ name: props.initialName ?? "", phone: props.initialPhone ?? "", notes: "" });
   const [slots, setSlots] = useState<string[] | null>(null);
   const [loading, startLoading] = useTransition();
 

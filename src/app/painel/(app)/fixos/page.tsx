@@ -54,11 +54,14 @@ export default async function Page({ searchParams }: PageProps<"/painel/fixos">)
   // Pré-preenchido a partir de um horário da agenda ("Tornar fixo")
   const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   let initial: RecurringInitial | undefined;
-  if (str("appt")) {
-    const { data: items } = await supabase.from("appointment_services").select("service_id").eq("appointment_id", str("appt"));
+  if (str("nome")) {
+    const appt = /^[0-9a-f-]{36}$/.test(str("appt")) ? str("appt") : "";
+    const { data: items } = appt
+      ? await supabase.from("appointment_services").select("service_id").eq("appointment_id", appt)
+      : { data: [] as { service_id: string | null }[] };
     initial = {
       name: str("nome"), phone: str("tel"), professionalId: str("prof"), startDate: str("data"), time: str("hora"),
-      serviceIds: (items ?? []).map((i) => i.service_id).filter(Boolean) as string[], fromAppointment: str("appt"),
+      serviceIds: (items ?? []).map((i) => i.service_id).filter(Boolean) as string[], fromAppointment: appt || undefined,
     };
   }
   const svcName = (ids: string[]) => (services ?? []).filter((s) => ids.includes(s.id)).map((s) => s.name).join(" + ") || "Serviço removido";

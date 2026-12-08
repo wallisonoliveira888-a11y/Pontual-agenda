@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Novo horário" };
 
 export default async function Page({ searchParams }: PageProps<"/painel/novo">) {
   const { supabase, business } = await requireBusiness();
-  const { d } = await searchParams;
+  const { d, nome, tel } = await searchParams;
   const [{ data: services }, { data: combos }, { data: professionals }] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Service[]>(),
     supabase.from("combos").select("*, combo_services(service_id)").eq("business_id", business.id).eq("active", true).returns<Combo[]>(),
@@ -23,6 +23,8 @@ export default async function Page({ searchParams }: PageProps<"/painel/novo">) 
         services={services ?? []} combos={combos ?? []}
         professionals={(professionals ?? []).map((p) => ({ id: p.id, name: p.name }))}
         initialDate={date}
+        initialName={typeof nome === "string" ? nome : ""}
+        initialPhone={typeof tel === "string" ? tel : ""}
       />
     </div>
   );
