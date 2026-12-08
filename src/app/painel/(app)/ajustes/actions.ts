@@ -27,6 +27,7 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     slot_step_minutes: int(formData.get("slot_step_minutes")),
     ask_payment: formData.get("ask_payment") === "on",
     cash_closing_enabled: formData.get("cash_closing_enabled") === "on",
+    expenses_enabled: formData.get("expenses_enabled") === "on",
     pending_days_mode: ["off", "warn", "lock"].includes(String(formData.get("pending_days_mode")))
       ? String(formData.get("pending_days_mode"))
       : "warn",

@@ -5,6 +5,7 @@ import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekd
 import { formatMoney } from "@/lib/format";
 import { PAYMENT_METHODS, paymentLabel, revenueOf } from "@/lib/cash";
 import { CloseCashForm } from "./CloseCashForm";
+import { categoryLabel, fixedOccurrences, type FixedExpense } from "@/lib/expenses";
 import { reopenCash } from "./actions";
 
 export const metadata: Metadata = { title: "Caixa" };
@@ -56,6 +57,18 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
       : Promise.resolve({ data: null }),
   ]);
 
+  const [{ data: oneOff }, { data: fixedList }] = business.expenses_enabled
+    ? await Promise.all([
+        supabase.from("expenses").select("id, description, category, amount_cents, date").eq("business_id", business.id).gte("date", from).lt("date", to),
+        supabase.from("fixed_expenses").select("*").eq("business_id", business.id).returns<FixedExpense[]>(),
+      ])
+    : [{ data: [] }, { data: [] as FixedExpense[] }];
+  const expenseItems = [...(oneOff ?? []), ...fixedOccurrences(fixedList ?? [], from, to)];
+  const expensesTotal = expenseItems.reduce((t, e) => t + e.amount_cents, 0);
+  const byCategory = [...new Set(expenseItems.map((e) => e.category))]
+    .map((c) => ({ label: categoryLabel(c), value: expenseItems.filter((e) => e.category === c).reduce((t, e) => t + e.amount_cents, 0) }))
+    .sort((a, b) => b.value - a.value);
+
   const done = (data ?? []).filter((a) => a.status === "done");
   const noShows = (data ?? []).filter((a) => a.status === "no_show").length;
   const total = done.reduce((t, a) => t + revenueOf(a), 0);
@@ -96,6 +109,37 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
         <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length ? formatMoney(Math.round(total / done.length)) : "-"}</p><p className="hint">média por cliente</p></div>
         <div className="card p-3"><p className="text-xl font-bold text-red-600">{noShows}</p><p className="hint">faltas</p></div>
       </div>
+
+      {business.expenses_enabled && (
+        <section className="card space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-navy">Lucro</h2>
+            <Link href="/painel/despesas" className="text-sm font-semibold text-coral">Lançar despesas</Link>
+          </div>
+          <ul className="space-y-1 text-sm">
+            <li className="flex justify-between"><span>Faturado</span><span className="text-emerald-700">{formatMoney(total) || "R$ 0,00"}</span></li>
+            <li className="flex justify-between"><span>Despesas</span><span className="text-red-600">− {formatMoney(expensesTotal) || "R$ 0,00"}</span></li>
+            <li className="flex justify-between border-t border-slate-100 pt-1 text-base font-bold">
+              <span>{total - expensesTotal >= 0 ? "Sobrou" : "Faltou"}</span>
+              <span className={total - expensesTotal >= 0 ? "text-emerald-700" : "text-red-600"}>{formatMoney(Math.abs(total - expensesTotal)) || "R$ 0,00"}</span>
+            </li>
+          </ul>
+          {byCategory.length > 0 && (
+            <div>
+              <p className="label">Para onde foi o dinheiro</p>
+              <ul className="space-y-1 text-sm">
+                {byCategory.map((c) => (
+                  <li key={c.label} className="flex justify-between">
+                    <span>{c.label} <span className="text-slate-400">({Math.round((c.value / expensesTotal) * 100)}%)</span></span>
+                    <span>{formatMoney(c.value)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {period === "dia" && expenseItems.some((e) => "fixed" in e) && <p className="hint">Despesas fixas entram no dia do vencimento. Veja o mês para ter a visão completa.</p>}
+        </section>
+      )}
 
       {byMethod.length > 0 && (
         <section className="card">

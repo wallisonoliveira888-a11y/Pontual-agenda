@@ -105,6 +105,10 @@ export function SettingsForm({ business: b }: { business: Business }) {
           <input type="checkbox" name="cash_closing_enabled" defaultChecked={b.cash_closing_enabled} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Fechamento de caixa</span><br /><span className="text-slate-500">No fim do dia, confere o dinheiro da gaveta com o que foi recebido.</span></span>
         </label>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="expenses_enabled" defaultChecked={b.expenses_enabled} className="mt-1 h-4 w-4 accent-coral" />
+          <span className="text-sm"><span className="font-semibold">Despesas e lucro</span><br /><span className="text-slate-500">Lança aluguel, contas e compras, e o Caixa mostra quanto sobrou. Desligado: o Caixa mostra só o faturamento.</span></span>
+        </label>
         <div>
           <label className="label">Dias que ficaram sem finalizar</label>
           <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">

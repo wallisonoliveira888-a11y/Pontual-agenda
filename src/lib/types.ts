@@ -26,6 +26,7 @@ export type Business = {
   ask_payment: boolean;
   pending_days_mode: "off" | "warn" | "lock";
   cash_closing_enabled: boolean;
+  expenses_enabled: boolean;
 };
 
 export type Professional = {
