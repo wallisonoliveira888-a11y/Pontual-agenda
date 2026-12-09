@@ -5,10 +5,15 @@ import type { Business } from "@/lib/types";
 
 export const getOwner = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar");
+  // Lê o login direto do token assinado (rápido, sem ida extra ao servidor de login)
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/entrar");
+  const user = {
+    id: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : undefined,
+    user_metadata: (claims.user_metadata ?? {}) as Record<string, unknown>,
+  };
   const { data: business, error } = await supabase
     .from("businesses")
     .select("*")

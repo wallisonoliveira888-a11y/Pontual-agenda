@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { availableSlots } from "@/lib/availability";
 import { localToDate } from "@/lib/time";
@@ -40,5 +41,6 @@ export async function createOwnerAppointment(_: NewState, formData: FormData): P
     }
     return { error: error.message };
   }
+  revalidatePath("/painel");
   redirect(`/painel?d=${date}`);
 }

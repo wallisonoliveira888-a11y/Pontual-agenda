@@ -35,10 +35,9 @@ export default async function Page({ searchParams }: PageProps<"/painel/fixos">)
   const { supabase, business } = await requireBusiness();
   const tz = business.timezone;
   const sp = await searchParams;
-  await supabase.rpc("ensure_recurring");
-
   const [{ data: recs }, { data: services }, { data: professionals }] = await Promise.all([
-    supabase.from("recurring_bookings").select("*, customers(name, phone)").eq("business_id", business.id).eq("active", true).order("start_time").returns<Rec[]>(),
+    // A lista espera a reserva automática; o resto carrega ao mesmo tempo
+    supabase.rpc("ensure_recurring").then(() => supabase.from("recurring_bookings").select("*, customers(name, phone)").eq("business_id", business.id).eq("active", true).order("start_time").returns<Rec[]>()),
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Service[]>(),
     supabase.from("professionals").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
   ]);
