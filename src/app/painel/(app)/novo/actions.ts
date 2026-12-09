@@ -44,3 +44,26 @@ export async function createOwnerAppointment(_: NewState, formData: FormData): P
   revalidatePath("/painel");
   redirect(`/painel?d=${date}`);
 }
+
+export type CustomerHit = { id: string; name: string; phone: string };
+
+/** Busca rápida nos clientes já cadastrados (nome ou telefone) para preencher o Novo horário. */
+export async function searchCustomers(query: string): Promise<CustomerHit[]> {
+  const { supabase, business } = await requireBusiness();
+  const q = query.trim().replace(/[%_,()*\\]/g, " ").trim();
+  if (q.length < 2) return [];
+  const digits = q.replace(/\D/g, "");
+  const isPhone = /^[\d\s().+-]+$/.test(q) && digits.length >= 3;
+  const filter = isPhone
+    ? `phone.ilike.%${digits.length > 11 && digits.startsWith("55") ? digits.slice(2) : digits}%`
+    : `name.ilike.%${q}%`;
+  const { data } = await supabase
+    .from("customers")
+    .select("id, name, phone")
+    .eq("business_id", business.id)
+    .or(filter)
+    .order("name")
+    .limit(6)
+    .returns<CustomerHit[]>();
+  return (data ?? []).map((c) => ({ ...c, phone: c.phone.startsWith("sem-telefone") ? "" : c.phone }));
+}
