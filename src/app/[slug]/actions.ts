@@ -4,6 +4,8 @@ import { getBusinessBySlug } from "./data";
 import { availableSlots } from "@/lib/availability";
 import { addDays, dateKey, localToDate } from "@/lib/time";
 import { businessIsActive } from "@/lib/active";
+import { after } from "next/server";
+import { sendConfirmation } from "@/lib/whatsapp";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
   const { supabase, business } = await getBusinessBySlug(slug);
@@ -55,6 +57,19 @@ export async function bookAppointment(input: {
     p_phone: input.phone,
   });
   if (error) return { ok: false, error: error.message };
+  // Confirmação automática no WhatsApp do cliente (só quando o horário já fica confirmado;
+  // no modo "o cliente pede e eu confirmo", vai quando o dono aceitar). Roda depois da resposta.
+  if (data.status === "confirmed") {
+    after(() => sendConfirmation({
+      business,
+      appointmentId: data.id,
+      customerName: input.name,
+      phone: input.phone,
+      startsAt: data.starts_at,
+      services: data.services,
+      professional: data.professional,
+    }));
+  }
   return {
     ok: true,
     status: data.status,

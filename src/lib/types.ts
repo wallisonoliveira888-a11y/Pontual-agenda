@@ -27,6 +27,9 @@ export type Business = {
   pending_days_mode: "off" | "warn" | "lock";
   cash_closing_enabled: boolean;
   expenses_enabled: boolean;
+  // Confirmação pelo WhatsApp (migração 007; podem faltar se o banco ainda não foi atualizado)
+  whatsapp_confirm_enabled?: boolean;
+  whatsapp_confirm_text?: string | null;
 };
 
 export type Professional = {
