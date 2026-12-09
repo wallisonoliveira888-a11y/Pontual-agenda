@@ -3,9 +3,15 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { signOut } from "@/app/(auth)/actions";
 import { PainelNav } from "@/components/PainelNav";
+import { accessOf, loadSubscription } from "@/lib/subscription";
+import { PlansScreen, freshSubscription } from "./assinatura/PlansScreen";
 
 export default async function Layout({ children }: LayoutProps<"/painel">) {
-  const { business } = await requireBusiness();
+  const { supabase, user, business } = await requireBusiness();
+  let access = accessOf(await loadSubscription(supabase, business.id));
+  // Antes de bloquear, confere no Mercado Pago se o pagamento já caiu
+  if (access.state === "blocked") access = accessOf(await freshSubscription(business));
+  const blocked = access.state === "blocked";
   return (
     <div className="flex flex-1 flex-col">
       <header className="bg-navy text-white">
@@ -25,7 +31,16 @@ export default async function Layout({ children }: LayoutProps<"/painel">) {
         </div>
         <PainelNav />
       </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5">{children}</main>
+      {(access.state === "grace" || (access.state === "trial" && access.daysLeft <= 7)) && (
+        <Link href="/painel/assinatura" className={`block px-4 py-2 text-center text-sm font-medium ${access.state === "grace" ? "bg-amber-100 text-amber-900" : "bg-sky-50 text-sky-900"}`}>
+          {access.state === "grace"
+            ? "Seu plano venceu. Renove para não perder o acesso."
+            : `Teste grátis: ${access.daysLeft <= 1 ? "último dia" : `faltam ${access.daysLeft} dias`}. Ver planos`}
+        </Link>
+      )}
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5">
+        {blocked ? <PlansScreen business={business} email={user.email ?? ""} blocked /> : children}
+      </main>
     </div>
   );
 }

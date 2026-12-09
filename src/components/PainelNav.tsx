@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/painel/servicos", label: "Serviços" },
   { href: "/painel/equipe", label: "Equipe" },
   { href: "/painel/ajustes", label: "Ajustes" },
+  { href: "/painel/assinatura", label: "Plano" },
 ];
 
 export function PainelNav() {
