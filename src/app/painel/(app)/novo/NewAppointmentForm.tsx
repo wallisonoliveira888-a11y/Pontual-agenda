@@ -3,12 +3,20 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createOwnerAppointment, ownerSlots, searchCustomers, type Booked, type CustomerHit } from "./actions";
-import { getContactsManager, isIOS, pickBestPhone } from "@/lib/contacts";
+import { getContactsManager, isIOS, normalizeContactPhone, pickBestPhone } from "@/lib/contacts";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
 import { formatDuration, formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 
 const noSubscribe = () => () => {};
+
+/** Número que veio do preenchimento automático (ex.: "+55 41 99999-8888") vira "(41) 99999-8888". */
+function cleanTypedPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (!value.trim().startsWith("+") && digits.length <= 11) return value;
+  const n = normalizeContactPhone(value);
+  return formatPhone(n) || n;
+}
 
 export function NewAppointmentForm(props: {
   services: Service[];
@@ -96,15 +104,15 @@ export function NewAppointmentForm(props: {
               id="cliente-nome" name="name" required className="input" autoComplete="name"
               placeholder="Digite para buscar ou cadastrar"
               value={client.name}
-              onChange={(e) => { setClient({ ...client, name: e.target.value }); searchTerm(e.target.value); }}
+              onChange={(e) => { const name = e.target.value; setClient((c) => ({ ...c, name })); searchTerm(name); }}
             />
           </div>
           <div>
-            <label className="label" htmlFor="cliente-tel">WhatsApp (opcional)</label>
+            <label className="label" htmlFor="cliente-tel">WhatsApp / telefone (opcional)</label>
             <input
-              id="cliente-tel" name="phone" inputMode="tel" className="input" autoComplete="tel" placeholder="(41) 99999-9999"
+              id="cliente-tel" name="phone" type="tel" inputMode="tel" className="input" autoComplete="tel" placeholder="(41) 99999-9999"
               value={client.phone}
-              onChange={(e) => { setClient({ ...client, phone: e.target.value }); searchTerm(e.target.value); }}
+              onChange={(e) => { const phone = cleanTypedPhone(e.target.value); setClient((c) => ({ ...c, phone })); searchTerm(phone); }}
             />
           </div>
         </div>
@@ -126,7 +134,7 @@ export function NewAppointmentForm(props: {
         {pickError && <p className="text-sm text-red-700">{pickError}</p>}
         {ios && !hasPicker && (
           <p className="text-xs text-slate-500">
-            Para puxar dos contatos do iPhone: toque no campo <b>Nome</b> e, em cima do teclado, toque em <b>Preencher Contato</b> e depois em <b>Outro Contato</b>.
+            Para puxar dos contatos do iPhone: toque no campo <b>Nome</b> e, em cima do teclado, toque em <b>Preencher Contato</b> e depois em <b>Outro Contato</b>. Se o número não vier junto, faça o mesmo no campo <b>WhatsApp</b>.
           </p>
         )}
       </section>
@@ -203,7 +211,7 @@ export function NewAppointmentForm(props: {
 
       <section className="card space-y-3">
         <label className="label">Observação (opcional)</label>
-        <input name="notes" className="input" placeholder="Ex.: prefere máquina 2 nas laterais" value={client.notes} onChange={(e) => setClient({ ...client, notes: e.target.value })} />
+        <input name="notes" className="input" placeholder="Ex.: prefere máquina 2 nas laterais" value={client.notes} onChange={(e) => { const notes = e.target.value; setClient((c) => ({ ...c, notes })); }} />
       </section>
 
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
