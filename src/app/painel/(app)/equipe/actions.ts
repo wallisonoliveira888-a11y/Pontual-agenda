@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { localToDate } from "@/lib/time";
 import type { Schedule } from "@/lib/types";
+import { accessOf, loadSubscription, professionalLimit } from "@/lib/subscription";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
 const TIME = /^\d{2}:\d{2}$/;
@@ -29,6 +30,20 @@ export async function saveProfessional(_: ActionState, formData: FormData): Prom
 
   const payload = { name, schedule, active: formData.get("active") === "on" };
   const id = String(formData.get("id") ?? "");
+
+  // Limite de profissionais do plano
+  if (!id || payload.active) {
+    const sub = await loadSubscription(supabase, business.id);
+    const limit = professionalLimit(sub, accessOf(sub));
+    if (limit !== null) {
+      let q = supabase.from("professionals").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("active", true);
+      if (id) q = q.neq("id", id);
+      const { count } = await q;
+      if ((count ?? 0) >= limit) {
+        return { error: `Seu plano permite até ${limit} profissiona${limit === 1 ? "l" : "is"} ativo${limit === 1 ? "" : "s"}. Para adicionar mais, troque de plano em "Plano".` };
+      }
+    }
+  }
   if (id) {
     const { error } = await supabase.from("professionals").update(payload).eq("id", id).eq("business_id", business.id);
     if (error) return { error: error.message };

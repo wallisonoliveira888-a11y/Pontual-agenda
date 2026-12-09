@@ -7,6 +7,7 @@ import type { Combo, Professional, Service } from "@/lib/types";
 import { dateKey } from "@/lib/time";
 import { formatPhone, whatsappLink } from "@/lib/format";
 import { BookingFlow } from "./BookingFlow";
+import { businessIsActive } from "@/lib/active";
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -23,10 +24,11 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const { supabase, business } = await getBusinessBySlug(slug);
   if (!business) notFound();
 
-  const [{ data: services }, { data: combos }, { data: professionals }] = await Promise.all([
+  const [{ data: services }, { data: combos }, { data: professionals }, active] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").order("created_at").returns<Service[]>(),
     supabase.from("combos").select("*, combo_services(service_id)").eq("business_id", business.id).eq("active", true).returns<Combo[]>(),
     supabase.from("professionals").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
+    businessIsActive(supabase, business.id),
   ]);
 
   const profs = professionals ?? [];
@@ -46,7 +48,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
         {business.about && <p className="mx-auto mt-3 max-w-md rounded-xl bg-white px-3 py-2 text-sm text-slate-600">{business.about}</p>}
       </header>
 
-      {business.booking_mode === "off" ? (
+      {business.booking_mode === "off" || !active ? (
         <div className="card text-center">
           <p className="font-semibold text-navy">Os horários são marcados direto com a gente.</p>
           <p className="mt-1 text-sm text-slate-500">Chame no WhatsApp para agendar.</p>

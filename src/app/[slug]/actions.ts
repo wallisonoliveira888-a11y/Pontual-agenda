@@ -3,6 +3,7 @@
 import { getBusinessBySlug } from "./data";
 import { availableSlots } from "@/lib/availability";
 import { addDays, dateKey, localToDate } from "@/lib/time";
+import { businessIsActive } from "@/lib/active";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
   const { supabase, business } = await getBusinessBySlug(slug);
@@ -39,6 +40,9 @@ export async function bookAppointment(input: {
 }): Promise<BookResult> {
   const { supabase, business } = await getBusinessBySlug(input.slug);
   if (!business) return { ok: false, error: "Estabelecimento não encontrado." };
+  if (!(await businessIsActive(supabase, business.id))) {
+    return { ok: false, error: "O agendamento online está indisponível no momento. Fale direto com o estabelecimento." };
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
     return { ok: false, error: "Escolha um horário." };
   }
