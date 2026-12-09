@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { createOwnerAppointment, ownerSlots } from "./actions";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { createOwnerAppointment, ownerSlots, searchCustomers, type CustomerHit } from "./actions";
+import { getContactsManager, isIOS, pickBestPhone } from "@/lib/contacts";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
-import { formatDuration, formatMoney } from "@/lib/format";
+import { formatDuration, formatMoney, formatPhone } from "@/lib/format";
+
+const noSubscribe = () => () => {};
 
 export function NewAppointmentForm(props: {
   services: Service[];
@@ -23,6 +26,45 @@ export function NewAppointmentForm(props: {
   const [client, setClient] = useState({ name: props.initialName ?? "", phone: props.initialPhone ?? "", notes: "" });
   const [slots, setSlots] = useState<string[] | null>(null);
   const [loading, startLoading] = useTransition();
+  // Busca nos clientes já atendidos + lista de contatos do celular
+  const [hits, setHits] = useState<CustomerHit[]>([]);
+  const hasPicker = useSyncExternalStore(noSubscribe, () => getContactsManager() !== null, () => false);
+  const ios = useSyncExternalStore(noSubscribe, isIOS, () => false);
+  const [pickError, setPickError] = useState("");
+  const searchSeq = useRef(0);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  function searchTerm(text: string) {
+    const q = text.trim();
+    const seq = ++searchSeq.current;
+    clearTimeout(searchTimer.current);
+    if (q.length < 2) { setHits([]); return; }
+    searchTimer.current = setTimeout(async () => {
+      const found = await searchCustomers(q);
+      if (seq === searchSeq.current) setHits(found);
+    }, 250);
+  }
+
+  function chooseClient(name: string, phone: string) {
+    setClient((c) => ({ ...c, name, phone: formatPhone(phone) || phone }));
+    searchTerm("");
+  }
+
+  async function pickFromContacts() {
+    setPickError("");
+    const contacts = getContactsManager();
+    if (!contacts) return;
+    try {
+      const [picked] = await contacts.select(["name", "tel"], { multiple: false });
+      if (!picked) return; // fechou sem escolher
+      const name = (picked.name ?? []).find((n) => n.trim())?.trim() ?? "";
+      const phone = pickBestPhone(picked.tel);
+      chooseClient(name || client.name, phone);
+      if (!phone) setPickError("Esse contato não tem telefone salvo. Digite o WhatsApp, se quiser.");
+    } catch {
+      setPickError("Não deu para abrir os contatos. Verifique se o navegador tem permissão.");
+    }
+  }
 
   const chosen = props.services.filter((s) => selected.includes(s.id));
   const summary = chosen.length ? summarize(chosen, props.combos) : null;
@@ -37,17 +79,54 @@ export function NewAppointmentForm(props: {
   return (
     <form action={action} className="space-y-4">
       <section className="card space-y-3">
-        <h2 className="font-semibold text-navy">Cliente</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-navy">Cliente</h2>
+          {hasPicker && (
+            <button type="button" onClick={pickFromContacts} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:border-navy">
+              📇 Escolher dos contatos
+            </button>
+          )}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label">Nome</label>
-            <input name="name" required className="input" value={client.name} onChange={(e) => setClient({ ...client, name: e.target.value })} />
+            <label className="label" htmlFor="cliente-nome">Nome</label>
+            <input
+              id="cliente-nome" name="name" required className="input" autoComplete="name"
+              placeholder="Digite para buscar ou cadastrar"
+              value={client.name}
+              onChange={(e) => { setClient({ ...client, name: e.target.value }); searchTerm(e.target.value); }}
+            />
           </div>
           <div>
-            <label className="label">WhatsApp (opcional)</label>
-            <input name="phone" inputMode="tel" className="input" placeholder="(41) 99999-9999" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} />
+            <label className="label" htmlFor="cliente-tel">WhatsApp (opcional)</label>
+            <input
+              id="cliente-tel" name="phone" inputMode="tel" className="input" autoComplete="tel" placeholder="(41) 99999-9999"
+              value={client.phone}
+              onChange={(e) => { setClient({ ...client, phone: e.target.value }); searchTerm(e.target.value); }}
+            />
           </div>
         </div>
+        {hits.length > 0 && (
+          <div>
+            <p className="label">Clientes já atendidos</p>
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              {hits.map((h) => (
+                <li key={h.id}>
+                  <button type="button" onClick={() => chooseClient(h.name, h.phone)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-paper">
+                    <span className="truncate font-medium">{h.name}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{formatPhone(h.phone) || "sem telefone"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {pickError && <p className="text-sm text-red-700">{pickError}</p>}
+        {ios && !hasPicker && (
+          <p className="text-xs text-slate-500">
+            Para puxar dos contatos do iPhone: toque no campo <b>Nome</b> e, em cima do teclado, toque em <b>Preencher Contato</b> e depois em <b>Outro Contato</b>.
+          </p>
+        )}
       </section>
 
       <section className="card space-y-3">
