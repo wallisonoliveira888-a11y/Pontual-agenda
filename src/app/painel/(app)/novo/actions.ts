@@ -1,10 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { availableSlots } from "@/lib/availability";
 import { localToDate } from "@/lib/time";
+import { confirmVars, renderConfirm } from "@/lib/messages";
+import { sendConfirmation, toWhatsappNumber, type SendResult } from "@/lib/whatsapp";
 
 export async function ownerSlots(date: string, serviceIds: string[], professionalId: string) {
   const { supabase, business } = await requireBusiness();
@@ -15,7 +16,20 @@ export async function ownerSlots(date: string, serviceIds: string[], professiona
   return slots.filter((s) => localToDate(date, s.time, business.timezone).getTime() > now - 60 * 60000).map((s) => s.time);
 }
 
-export type NewState = { error?: string; conflict?: boolean } | undefined;
+export type Booked = {
+  date: string;
+  customerName: string;
+  /** Telefone com DDD (só dígitos), ou "" se não informado */
+  phone: string;
+  /** Texto da confirmação já preenchido (para o botão do WhatsApp) */
+  message: string;
+  /** Confirmação ligada em Ajustes? */
+  confirmEnabled: boolean;
+  /** Resultado do envio automático pelo número do Pontual */
+  auto: SendResult;
+};
+
+export type NewState = { error?: string; conflict?: boolean; booked?: Booked } | undefined;
 
 export async function createOwnerAppointment(_: NewState, formData: FormData): Promise<NewState> {
   const { supabase, business } = await requireBusiness();
@@ -26,12 +40,15 @@ export async function createOwnerAppointment(_: NewState, formData: FormData): P
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: "Escolha a data e o horário." };
   const force = formData.get("force") === "on";
 
-  const { error } = await supabase.rpc("owner_book", {
-    p_professional_id: String(formData.get("professional_id")),
+  const name = String(formData.get("name") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "");
+  const professionalId = String(formData.get("professional_id"));
+  const { data: apptId, error } = await supabase.rpc("owner_book", {
+    p_professional_id: professionalId,
     p_service_ids: serviceIds,
     p_starts_at: localToDate(date, time, business.timezone).toISOString(),
-    p_name: String(formData.get("name") ?? ""),
-    p_phone: String(formData.get("phone") ?? ""),
+    p_name: name,
+    p_phone: phone,
     p_notes: String(formData.get("notes") ?? ""),
     p_force: force,
   });
@@ -42,7 +59,25 @@ export async function createOwnerAppointment(_: NewState, formData: FormData): P
     return { error: error.message };
   }
   revalidatePath("/painel");
-  redirect(`/painel?d=${date}`);
+
+  // Confirmação para o cliente
+  const [{ data: appt }, { data: prof }] = await Promise.all([
+    supabase.from("appointments").select("starts_at, services_label").eq("id", apptId).maybeSingle<{ starts_at: string; services_label: string }>(),
+    supabase.from("professionals").select("name").eq("id", professionalId).maybeSingle<{ name: string }>(),
+  ]);
+  const startsAt = appt?.starts_at ?? localToDate(date, time, business.timezone).toISOString();
+  const services = appt?.services_label ?? "";
+  const confirmEnabled = business.whatsapp_confirm_enabled !== false;
+  const message = renderConfirm(business.whatsapp_confirm_text, confirmVars({
+    customerName: name, startsAt, timezone: business.timezone, services,
+    professional: prof?.name ?? "", businessName: business.name, address: business.address, phone: business.phone,
+  }));
+  const auto = confirmEnabled && apptId
+    ? await sendConfirmation({ business, appointmentId: String(apptId), customerName: name, phone, startsAt, services, professional: prof?.name ?? "" })
+    : "off";
+  return {
+    booked: { date, customerName: name, phone: toWhatsappNumber(phone) ?? "", message, confirmEnabled, auto },
+  };
 }
 
 export type CustomerHit = { id: string; name: string; phone: string };

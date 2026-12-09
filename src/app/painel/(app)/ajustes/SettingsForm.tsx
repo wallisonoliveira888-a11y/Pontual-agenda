@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { saveSettings } from "./actions";
 import type { Business } from "@/lib/types";
 import { formatPhone } from "@/lib/format";
+import { ConfirmMessage, type AutoInfo } from "./ConfirmMessage";
 
 const MIN_ADVANCE = [
   [0, "Sem mínimo"], [15, "15 minutos"], [30, "30 minutos"], [60, "1 hora"], [120, "2 horas"],
@@ -13,7 +14,7 @@ const MAX_DAYS = [7, 14, 21, 30, 45, 60, 90];
 const BUFFER = [0, 5, 10, 15, 20, 30];
 const STEP = [10, 15, 20, 30, 60];
 
-export function SettingsForm({ business: b }: { business: Business }) {
+export function SettingsForm({ business: b, whatsappAuto }: { business: Business; whatsappAuto: AutoInfo }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
   return (
     <form action={action} className="space-y-6">
@@ -58,6 +59,8 @@ export function SettingsForm({ business: b }: { business: Business }) {
           <span className="text-sm"><span className="font-semibold">Cliente escolhe o profissional</span><br /><span className="text-slate-500">Desligado: o sistema escolhe quem estiver livre.</span></span>
         </label>
       </section>
+
+      <ConfirmMessage business={b} auto={whatsappAuto} />
 
       <section className="card space-y-4">
         <h2 className="font-semibold text-navy">Regras de horário</h2>

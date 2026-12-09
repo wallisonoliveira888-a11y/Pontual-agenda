@@ -7,6 +7,7 @@ import { setAppointmentStatus } from "./actions";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
 import { paymentLabel, revenueOf } from "@/lib/cash";
+import { confirmVars, renderConfirm } from "@/lib/messages";
 
 export const metadata: Metadata = { title: "Agenda" };
 
@@ -223,9 +224,24 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       {profs.length > 1 && <> · com {profName(a.professional_id)}</>}
                     </p>
                     {hasPhone && (
-                      <a href={whatsappLink(phone)} target="_blank" className="text-sm text-emerald-700 hover:underline">
-                        WhatsApp {formatPhone(phone)}
-                      </a>
+                      <p className="flex flex-wrap gap-x-4 gap-y-1">
+                        <a href={whatsappLink(phone)} target="_blank" className="text-sm text-emerald-700 hover:underline">
+                          WhatsApp {formatPhone(phone)}
+                        </a>
+                        {a.status === "confirmed" && business.whatsapp_confirm_enabled !== false && (
+                          <a
+                            target="_blank"
+                            className="text-sm text-emerald-700 hover:underline"
+                            href={whatsappLink(phone, renderConfirm(business.whatsapp_confirm_text, confirmVars({
+                              customerName: a.customers?.name ?? "", startsAt: a.starts_at, timezone: tz,
+                              services: a.services_label, professional: profName(a.professional_id),
+                              businessName: business.name, address: business.address, phone: business.phone,
+                            })))}
+                          >
+                            📩 Enviar confirmação
+                          </a>
+                        )}
+                      </p>
                     )}
                     {a.notes && <p className="mt-1 text-sm italic text-slate-500">“{a.notes}”</p>}
                     <div className="mt-3 flex flex-wrap gap-2">

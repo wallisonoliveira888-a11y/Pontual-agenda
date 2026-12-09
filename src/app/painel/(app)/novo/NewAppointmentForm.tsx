@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { createOwnerAppointment, ownerSlots, searchCustomers, type CustomerHit } from "./actions";
+import { createOwnerAppointment, ownerSlots, searchCustomers, type Booked, type CustomerHit } from "./actions";
 import { getContactsManager, isIOS, pickBestPhone } from "@/lib/contacts";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
-import { formatDuration, formatMoney, formatPhone } from "@/lib/format";
+import { formatDuration, formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 
 const noSubscribe = () => () => {};
 
@@ -75,6 +75,8 @@ export function NewAppointmentForm(props: {
       setSlots(await ownerSlots(date, selected, professionalId));
     });
   }, [selected, professionalId, date]);
+
+  if (state?.booked) return <BookedCard booked={state.booked} />;
 
   return (
     <form action={action} className="space-y-4">
@@ -215,5 +217,50 @@ export function NewAppointmentForm(props: {
         <Link href={`/painel?d=${date}`} className="btn-ghost">Cancelar</Link>
       </div>
     </form>
+  );
+}
+
+/** Depois de marcar: mostra a confirmação para mandar ao cliente no WhatsApp. */
+function BookedCard({ booked: b }: { booked: Booked }) {
+  const [sent, setSent] = useState(false);
+  return (
+    <div className="space-y-4">
+      <section className="card space-y-3">
+        <p className="text-lg font-semibold text-navy">Horário marcado ✓</p>
+
+        {!b.confirmEnabled ? (
+          <p className="text-sm text-slate-500">A confirmação pelo WhatsApp está desligada em Ajustes.</p>
+        ) : b.auto === "sent" ? (
+          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Confirmação enviada no WhatsApp de {b.customerName} ✓
+          </p>
+        ) : !b.phone ? (
+          <p className="text-sm text-slate-500">
+            {b.customerName} ficou sem WhatsApp cadastrado, então não dá para mandar a confirmação.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-600">Mande a confirmação para {b.customerName}:</p>
+            <pre className="whitespace-pre-wrap rounded-lg bg-paper px-3 py-2 font-sans text-sm text-slate-700">{b.message}</pre>
+            <a
+              href={whatsappLink(b.phone, b.message)} target="_blank" rel="noreferrer"
+              onClick={() => setSent(true)}
+              className="btn-primary w-full justify-center sm:w-auto"
+            >
+              {sent ? "Abrir de novo no WhatsApp" : "📩 Enviar confirmação no WhatsApp"}
+            </a>
+            <p className="hint">
+              Abre o seu WhatsApp com a mensagem pronta, é só tocar em enviar. Se o celular tiver o WhatsApp e o WhatsApp Business, ele pergunta qual usar.
+            </p>
+            {b.auto === "no_quota" && <p className="text-xs text-amber-700">As mensagens automáticas do seu plano acabaram este mês.</p>}
+            {b.auto === "failed" && <p className="text-xs text-amber-700">O envio automático falhou desta vez. Mande pelo botão.</p>}
+          </>
+        )}
+      </section>
+      <div className="flex flex-wrap gap-3 pb-6">
+        <Link href={`/painel?d=${b.date}`} className="btn-dark">Ver agenda</Link>
+        <a href={`/painel/novo?d=${b.date}`} className="btn-ghost">Marcar outro horário</a>
+      </div>
+    </div>
   );
 }

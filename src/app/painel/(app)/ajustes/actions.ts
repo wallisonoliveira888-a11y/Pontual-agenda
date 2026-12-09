@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
+import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT } from "@/lib/messages";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
 
@@ -32,7 +33,15 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
       ? String(formData.get("pending_days_mode"))
       : "warn",
   };
-  const { error } = await supabase.from("businesses").update(payload).eq("id", business.id);
+  // Confirmação pelo WhatsApp: só grava se o banco já tem essas colunas (migração 007)
+  const confirm: Record<string, unknown> = {};
+  if (business.whatsapp_confirm_enabled !== undefined) {
+    const text = String(formData.get("whatsapp_confirm_text") ?? "").replace(/\r\n/g, "\n").trim().slice(0, CONFIRM_TEXT_MAX);
+    confirm.whatsapp_confirm_enabled = formData.get("whatsapp_confirm_enabled") === "on";
+    // Texto padrão fica guardado como "vazio", assim melhorias no padrão chegam para todo mundo
+    confirm.whatsapp_confirm_text = !text || text === DEFAULT_CONFIRM_TEXT ? null : text;
+  }
+  const { error } = await supabase.from("businesses").update({ ...payload, ...confirm }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");
   return { ok: Date.now() };
