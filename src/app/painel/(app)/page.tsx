@@ -56,37 +56,40 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const from = localToDate(day, "00:00", tz).toISOString();
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
-  await supabase.rpc("ensure_recurring"); // reserva os próximos horários dos clientes fixos
-
-  const [{ data: professionals }, { data: appts }, { data: pending }] = await Promise.all([
-    supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
-    supabase
-      .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)")
-      .eq("business_id", business.id)
-      .gte("starts_at", from)
-      .lt("starts_at", to)
-      .order("starts_at")
-      .returns<Appt[]>(),
-    supabase
-      .from("appointments")
-      .select("id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)")
-      .eq("business_id", business.id)
-      .eq("status", "pending")
-      .gte("starts_at", new Date().toISOString())
-      .order("starts_at")
-      .returns<Appt[]>(),
-  ]);
-
-  // Dias anteriores com atendimentos sem baixa (nem concluído, nem falta, nem cancelado)
+  const SELECT = "id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)";
   const todayStart = localToDate(today, "00:00", tz).toISOString();
-  const { data: unfinished } =
+
+  // Tudo em paralelo: só os horários esperam a reserva dos clientes fixos.
+  const [{ data: professionals }, [{ data: appts }, { data: pending }], { data: unfinished }] = await Promise.all([
+    supabase.from("professionals").select("*").eq("business_id", business.id).order("sort").returns<Professional[]>(),
+    supabase.rpc("ensure_recurring").then(() => // reserva os próximos horários dos clientes fixos
+      Promise.all([
+        supabase
+          .from("appointments")
+          .select(SELECT)
+          .eq("business_id", business.id)
+          .gte("starts_at", from)
+          .lt("starts_at", to)
+          .order("starts_at")
+          .returns<Appt[]>(),
+        supabase
+          .from("appointments")
+          .select(SELECT)
+          .eq("business_id", business.id)
+          .eq("status", "pending")
+          .gte("starts_at", new Date().toISOString())
+          .order("starts_at")
+          .returns<Appt[]>(),
+      ]),
+    ),
+    // Dias anteriores com atendimentos sem baixa (nem concluído, nem falta, nem cancelado)
     business.pending_days_mode === "off"
-      ? { data: [] as { starts_at: string }[] }
-      : await supabase
+      ? Promise.resolve({ data: [] as { starts_at: string }[] })
+      : supabase
           .from("appointments").select("starts_at")
           .eq("business_id", business.id).in("status", ["pending", "confirmed"])
-          .lt("starts_at", todayStart).limit(1000);
+          .lt("starts_at", todayStart).limit(1000),
+  ]);
   const pendingDays = [...new Set((unfinished ?? []).map((a) => dateKey(new Date(a.starts_at), tz)))].sort();
 
   const profs = professionals ?? [];

@@ -24,9 +24,10 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims confere o login localmente (sem ir ao servidor de login a cada clique)
+  // e renova a sessão quando ela vence.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub;
 
   if (!user && request.nextUrl.pathname.startsWith("/painel")) {
     const url = request.nextUrl.clone();
