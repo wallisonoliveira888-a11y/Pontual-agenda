@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { termsMetadata } from "@/lib/legal";
 
 export type FormState = { error?: string; message?: string } | undefined;
 
@@ -41,12 +42,14 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const password = String(formData.get("password") ?? "");
   if (name.length < 2) return { error: "Informe seu nome." };
   if (password.length < 6) return { error: "A senha precisa ter pelo menos 6 caracteres." };
+  if (formData.get("terms") !== "1") return { error: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade." };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/painel` },
+    // Guarda a data e a versão dos Termos aceitos junto com a conta
+    options: { data: { name, ...termsMetadata() }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/painel` },
   });
   if (error) return { error: translate(error.message) };
   if (data.session) redirect("/painel");
@@ -75,4 +78,15 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/entrar");
+}
+
+/** Dono que já tinha conta (ou com Termos atualizados) aceita a versão atual. */
+export async function acceptTerms(_: FormState, formData: FormData): Promise<FormState> {
+  if (formData.get("terms") !== "1") return { error: "Marque a caixa para continuar." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ data: termsMetadata() });
+  if (error) return { error: translate(error.message) };
+  // Renova o login para o painel já enxergar o aceite
+  await supabase.auth.refreshSession();
+  redirect("/painel");
 }

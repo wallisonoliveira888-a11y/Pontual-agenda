@@ -24,6 +24,14 @@ export default function Page() {
           <input className="input" id="password" name="password" type="password" minLength={6} autoComplete="new-password" required />
           <p className="hint mt-1">Pelo menos 6 caracteres.</p>
         </div>
+        <label className="flex items-start gap-2 text-sm text-slate-600">
+          <input type="checkbox" name="terms" value="1" required className="mt-0.5 h-4 w-4 shrink-0 accent-coral" />
+          <span>
+            Li e aceito os{" "}
+            <Link href="/termos" target="_blank" className="font-semibold text-coral hover:underline">Termos de Uso</Link> e a{" "}
+            <Link href="/privacidade" target="_blank" className="font-semibold text-coral hover:underline">Política de Privacidade</Link>.
+          </span>
+        </label>
         <button className="btn-primary w-full" disabled={pending}>{pending ? "Criando..." : "Criar conta"}</button>
         <p className="text-center text-sm text-slate-500">
           Já tem conta? <Link href="/entrar" className="font-semibold text-coral hover:underline">Entrar</Link>

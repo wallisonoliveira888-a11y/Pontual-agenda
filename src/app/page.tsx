@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LegalLinks } from "@/components/LegalPage";
 
 export default function Home() {
   return (
@@ -35,6 +36,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <footer className="mt-auto py-6">
+        <LegalLinks />
+      </footer>
     </main>
   );
 }
