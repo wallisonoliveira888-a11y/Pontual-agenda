@@ -16,6 +16,10 @@ export default function Page() {
       </div>
 
       <h2>1. Para quem é esta política</h2>
+      <p>
+        O Pontual Agenda é oferecido por Wallison Oliveira, pessoa física responsável pelo serviço e pelo tratamento
+        dos dados descrito aqui. Contato: <Contact />.
+      </p>
       <p>Ela explica como tratamos dados pessoais, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018), de dois grupos:</p>
       <ul>
         <li>

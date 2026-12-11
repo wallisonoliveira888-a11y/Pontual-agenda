@@ -21,7 +21,7 @@ export default function Page() {
       <h2>1. Quem somos</h2>
       <p>
         O Pontual Agenda (&quot;Pontual&quot;, &quot;nós&quot;) é um sistema on-line de agendamento e gestão, disponível em
-        pontualagenda.com.br, oferecido por pessoa física responsável pelo serviço. Você pode falar com a gente <Contact />.
+        pontualagenda.com.br, oferecido por Wallison Oliveira, pessoa física responsável pelo serviço. Você pode falar com a gente <Contact />.
       </p>
       <p>
         Estes Termos valem para quem cria uma conta no Pontual para usar no seu estabelecimento (&quot;Estabelecimento&quot;,
