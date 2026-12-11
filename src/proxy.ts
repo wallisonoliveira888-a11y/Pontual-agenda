@@ -29,7 +29,8 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims?.sub;
 
-  if (!user && request.nextUrl.pathname.startsWith("/painel")) {
+  const path = request.nextUrl.pathname;
+  if (!user && (path.startsWith("/painel") || path.startsWith("/admin"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
     return NextResponse.redirect(url);
@@ -39,5 +40,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/painel/:path*", "/entrar", "/cadastro"],
+  matcher: ["/painel/:path*", "/admin/:path*", "/admin", "/entrar", "/cadastro"],
 };

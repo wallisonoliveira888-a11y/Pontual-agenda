@@ -7,6 +7,7 @@ import { accessOf, loadSubscription } from "@/lib/subscription";
 import { PlansScreen, freshSubscription } from "./assinatura/PlansScreen";
 import { acceptedCurrentTerms } from "@/lib/legal";
 import { AcceptTerms } from "./AcceptTerms";
+import { isAdminEmail } from "@/lib/admin";
 
 export default async function Layout({ children }: LayoutProps<"/painel">) {
   const { supabase, user, business } = await requireBusiness();
@@ -24,6 +25,11 @@ export default async function Layout({ children }: LayoutProps<"/painel">) {
             <span className="font-semibold">{business.name}</span>
           </Link>
           <div className="flex items-center gap-2">
+            {isAdminEmail(user.email) && (
+              <Link href="/admin" className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold hover:bg-coral-dark">
+                Admin
+              </Link>
+            )}
             <a href={`/${business.slug}`} target="_blank" className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/20">
               Ver meu link
             </a>
