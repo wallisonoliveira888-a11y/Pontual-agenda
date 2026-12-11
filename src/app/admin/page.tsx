@@ -3,8 +3,8 @@ import Link from "next/link";
 import { GRACE_DAYS, getPlan } from "@/lib/plans";
 import { formatMoney } from "@/lib/format";
 import type { AccessState } from "@/lib/subscription";
-import { loadRows } from "./data";
-import { STATE_LABEL, StateBadge, fmtDate } from "./ui";
+import { loadRows, type Row } from "./data";
+import { LoadError, STATE_LABEL, StateBadge, fmtDate } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const f = typeof sp.f === "string" ? sp.f : "todos";
-  const rows = await loadRows();
+  let rows: Row[];
+  try {
+    rows = await loadRows();
+  } catch (e) {
+    console.error("[admin] lista:", e);
+    return <LoadError message={(e as Error)?.message ?? String(e)} />;
+  }
 
   const count = (s: AccessState) => rows.filter((r) => r.access.state === s).length;
   const paying = rows.filter((r) => r.lastPayment && r.lastPayment.amount_cents > 0 && r.access.state === "active").length;
