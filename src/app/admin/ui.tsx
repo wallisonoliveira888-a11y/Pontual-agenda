@@ -23,3 +23,14 @@ export function fmtDate(d: Date | string | null | undefined, withTime = false): 
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   });
 }
+
+/** Mostra o erro real na tela (só o admin vê), para dar para saber o que falta configurar. */
+export function LoadError({ message }: { message: string }) {
+  return (
+    <div className="card space-y-2 text-sm">
+      <h1 className="text-lg font-bold text-navy">Não deu para carregar o painel</h1>
+      <p className="text-slate-600">Mande um print desta tela para o suporte. Detalhe do erro:</p>
+      <pre className="whitespace-pre-wrap rounded-xl bg-slate-100 p-3 text-xs text-red-700">{message}</pre>
+    </div>
+  );
+}

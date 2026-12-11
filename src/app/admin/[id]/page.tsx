@@ -6,7 +6,7 @@ import { accessOf, type Subscription } from "@/lib/subscription";
 import { PLANS, getPeriod, getPlan } from "@/lib/plans";
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import type { AdminBusiness, Payment } from "../data";
-import { StateBadge, fmtDate } from "../ui";
+import { LoadError, StateBadge, fmtDate } from "../ui";
 import { AdminForms } from "./AdminForms";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,13 @@ export default async function Page({ params }: PageProps<"/admin/[id]">) {
     admin.from("appointments").select("id", { count: "exact", head: true }).eq("business_id", id).gte("created_at", since),
     admin.from("customers").select("id", { count: "exact", head: true }).eq("business_id", id),
   ]);
+  if (biz.error) return <LoadError message={biz.error.message} />;
   const b = biz.data;
   if (!b) notFound();
-  const { data: owner } = await admin.auth.admin.getUserById(b.owner_id);
+  const owner = await admin.auth.admin
+    .getUserById(b.owner_id)
+    .then((r) => r.data)
+    .catch(() => null);
   const s = sub.data ?? null;
   const access = accessOf(s);
   const plan = getPlan(s?.plan);

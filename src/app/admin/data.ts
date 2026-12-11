@@ -39,11 +39,18 @@ export type Row = {
 export async function ownerEmails(): Promise<Map<string, string>> {
   const admin = createAdminClient();
   const map = new Map<string, string>();
-  for (let page = 1; page <= 20; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error || !data) break;
-    for (const u of data.users) if (u.email) map.set(u.id, u.email);
-    if (data.users.length < 1000) break;
+  try {
+    for (let page = 1; page <= 20; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error || !data) {
+        if (error) console.error("[admin] listUsers:", error.message);
+        break;
+      }
+      for (const u of data.users) if (u.email) map.set(u.id, u.email);
+      if (data.users.length < 1000) break;
+    }
+  } catch (e) {
+    console.error("[admin] listUsers:", e);
   }
   return map;
 }
