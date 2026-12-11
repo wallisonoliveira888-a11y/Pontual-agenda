@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { LegalLinks } from "@/components/LegalPage";
 import { notFound } from "next/navigation";
 import { getBusinessBySlug } from "./data";
 import type { Combo, Professional, Service } from "@/lib/types";
@@ -78,6 +79,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
         <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-slate-400">
           Agenda por <Image src="/brand/logo-horizontal.svg" alt="Pontual Agenda" width={90} height={21} className="opacity-60" />
         </Link>
+        <LegalLinks className="mt-2" />
       </footer>
     </main>
   );

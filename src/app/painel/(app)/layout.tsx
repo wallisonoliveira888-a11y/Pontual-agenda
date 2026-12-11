@@ -5,6 +5,8 @@ import { signOut } from "@/app/(auth)/actions";
 import { PainelNav } from "@/components/PainelNav";
 import { accessOf, loadSubscription } from "@/lib/subscription";
 import { PlansScreen, freshSubscription } from "./assinatura/PlansScreen";
+import { acceptedCurrentTerms } from "@/lib/legal";
+import { AcceptTerms } from "./AcceptTerms";
 
 export default async function Layout({ children }: LayoutProps<"/painel">) {
   const { supabase, user, business } = await requireBusiness();
@@ -12,6 +14,7 @@ export default async function Layout({ children }: LayoutProps<"/painel">) {
   // Antes de bloquear, confere no Mercado Pago se o pagamento já caiu
   if (access.state === "blocked") access = accessOf(await freshSubscription(business));
   const blocked = access.state === "blocked";
+  const needsTerms = !acceptedCurrentTerms(user.user_metadata);
   return (
     <div className="flex flex-1 flex-col">
       <header className="bg-navy text-white">
@@ -39,7 +42,9 @@ export default async function Layout({ children }: LayoutProps<"/painel">) {
         </Link>
       )}
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5">
-        {blocked ? <PlansScreen business={business} email={user.email ?? ""} blocked /> : children}
+        {needsTerms ? (
+          <AcceptTerms updated={Boolean(user.user_metadata.terms_version)} />
+        ) : blocked ? <PlansScreen business={business} email={user.email ?? ""} blocked /> : children}
       </main>
     </div>
   );

@@ -316,6 +316,11 @@ export function BookingFlow(props: {
       <button type="button" className="btn-primary w-full py-3 text-base" disabled={booking} onClick={confirm}>
         {booking ? "Confirmando..." : props.mode === "approval" ? "Enviar pedido" : "Confirmar agendamento"}
       </button>
+      <p className="text-center text-xs text-slate-500">
+        Ao confirmar, você concorda que {props.businessName} use seu nome e WhatsApp para cuidar deste agendamento e
+        falar com você sobre ele. Veja a{" "}
+        <a href="/privacidade#clientes" target="_blank" className="underline">Política de Privacidade</a>.
+      </p>
     </div>
   );
 }

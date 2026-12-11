@@ -49,3 +49,11 @@ body {
 @utility animate-saved {
   animation: saved-fade 3s ease forwards;
 }
+
+/* Textos dos Termos e da Política de Privacidade */
+.legal h2 { margin-top: 2rem; font-size: 1.2rem; font-weight: 700; color: var(--color-navy); }
+.legal h3 { margin-top: 1.25rem; font-weight: 600; color: var(--color-navy); }
+.legal p, .legal li { margin-top: 0.6rem; color: #334155; line-height: 1.65; }
+.legal ul { margin-top: 0.4rem; padding-left: 1.25rem; list-style: disc; }
+.legal a { color: var(--color-coral-dark); text-decoration: underline; }
+.legal .box { margin-top: 1rem; border-radius: 0.75rem; background: #fff; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
