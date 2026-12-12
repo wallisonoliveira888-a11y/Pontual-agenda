@@ -10,7 +10,7 @@ export type ActionState = { error?: string; ok?: number } | undefined;
 const int = (v: FormDataEntryValue | null) => Number.parseInt(String(v ?? ""), 10);
 
 export async function saveSettings(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules: modules_ } = await requireBusiness();
   const name = String(formData.get("name") ?? "").trim();
   if (name.length < 2) return { error: "Informe o nome do estabelecimento." };
   const mode = String(formData.get("booking_mode"));
@@ -28,12 +28,17 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     buffer_minutes: int(formData.get("buffer_minutes")),
     slot_step_minutes: int(formData.get("slot_step_minutes")),
     ask_payment: formData.get("ask_payment") === "on",
-    cash_closing_enabled: formData.get("cash_closing_enabled") === "on",
-    expenses_enabled: formData.get("expenses_enabled") === "on",
-    pending_days_mode: ["off", "warn", "lock"].includes(String(formData.get("pending_days_mode")))
-      ? String(formData.get("pending_days_mode"))
-      : "warn",
   };
+  // Caixa, finalizar o dia e despesas: só grava se o plano inclui (senão guarda como estava)
+  const finance: Record<string, unknown> = modules_.has("finance")
+    ? {
+        cash_closing_enabled: formData.get("cash_closing_enabled") === "on",
+        expenses_enabled: formData.get("expenses_enabled") === "on",
+        pending_days_mode: ["off", "warn", "lock"].includes(String(formData.get("pending_days_mode")))
+          ? String(formData.get("pending_days_mode"))
+          : "warn",
+      }
+    : {};
   // Confirmação pelo WhatsApp: só grava se o banco já tem essas colunas (migração 007)
   const confirm: Record<string, unknown> = {};
   if (business.whatsapp_confirm_enabled !== undefined) {
@@ -44,11 +49,11 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   }
   // Módulos opcionais: só grava se o banco já tem a coluna (migração rodada)
   const modules: Record<string, unknown> = {};
-  if (business.commissions_enabled !== undefined) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
-  if (business.stock_enabled !== undefined) modules.stock_enabled = formData.get("stock_enabled") === "on";
-  if (business.packages_enabled !== undefined) modules.packages_enabled = formData.get("packages_enabled") === "on";
-  if (business.sales_enabled !== undefined) modules.sales_enabled = formData.get("sales_enabled") === "on";
-  if (business.loyalty_enabled !== undefined) {
+  if (business.commissions_enabled !== undefined && modules_.has("commissions")) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
+  if (business.stock_enabled !== undefined && modules_.has("stock")) modules.stock_enabled = formData.get("stock_enabled") === "on";
+  if (business.packages_enabled !== undefined && modules_.has("packages")) modules.packages_enabled = formData.get("packages_enabled") === "on";
+  if (business.sales_enabled !== undefined && modules_.has("sales")) modules.sales_enabled = formData.get("sales_enabled") === "on";
+  if (business.loyalty_enabled !== undefined && modules_.has("loyalty")) {
     const on = formData.get("loyalty_enabled") === "on";
     const goal = int(formData.get("loyalty_goal"));
     const reward = String(formData.get("loyalty_reward") ?? "").trim().slice(0, 80);
@@ -62,14 +67,14 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     modules.loyalty_min_cents = min ?? 0;
     if (on && !business.loyalty_since) modules.loyalty_since = new Date().toISOString();
   }
-  if (business.reviews_enabled !== undefined) {
+  if (business.reviews_enabled !== undefined && modules_.has("reviews")) {
     const url = String(formData.get("google_review_url") ?? "").trim();
     if (url && !/^https:\/\/\S+$/.test(url)) return { error: "O link do Google precisa começar com https://" };
     modules.reviews_enabled = formData.get("reviews_enabled") === "on";
     modules.reviews_public = formData.get("reviews_public") === "on";
     modules.google_review_url = url.slice(0, 300) || null;
   }
-  const { error } = await supabase.from("businesses").update({ ...payload, ...confirm, ...modules }).eq("id", business.id);
+  const { error } = await supabase.from("businesses").update({ ...payload, ...finance, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");
   return { ok: Date.now() };

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { formatMoney } from "@/lib/format";
 import { dateKey, dayLabel } from "@/lib/time";
 import { kindLabel, remainingLabel, type ActivePackage } from "@/lib/packages";
@@ -10,7 +11,8 @@ import { toggleTemplate } from "./actions";
 export const metadata: Metadata = { title: "Pacotes e planos" };
 
 export default async function Page() {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("packages")) return <PlanLock module="packages" title="Pacotes e planos" />;
   if (!business.packages_enabled) {
     return (
       <div className="space-y-4">

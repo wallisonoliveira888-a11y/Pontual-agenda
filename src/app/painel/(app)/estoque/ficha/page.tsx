@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { formatMoney } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import type { Product } from "@/lib/stock";
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: "Ficha de consumo" };
 type Material = { service_id: string; product_id: string; qty: number };
 
 export default async function Page() {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("stock")) return <PlanLock module="stock" title="Ficha de consumo" />;
   if (!business.stock_enabled && !business.sales_enabled) return <StockOff />;
   const [{ data: services }, { data: products }, { data: materials }] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").order("created_at").returns<Service[]>(),

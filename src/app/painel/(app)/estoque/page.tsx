@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { formatMoney } from "@/lib/format";
 import { dateKey, dayLabel, timeLabel } from "@/lib/time";
 import { MOVEMENT_LABEL, formatQty, formatUnitCost, type Product } from "@/lib/stock";
@@ -15,7 +16,8 @@ type Movement = {
 };
 
 export default async function Page() {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("stock") && !modules.has("sales")) return <PlanLock module="stock" title="Estoque" />;
   if (!business.stock_enabled && !business.sales_enabled) return <StockOff />;
   const tz = business.timezone;
   const [{ data: products }, { data: movements }, { count: materialsCount }] = await Promise.all([
@@ -36,12 +38,12 @@ export default async function Page() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy">Estoque</h1>
-          <p className="text-sm text-slate-500">Produtos e materiais. Ao concluir um atendimento, o que está na ficha de consumo do serviço sai sozinho do estoque.</p>
+          <p className="text-sm text-slate-500">{business.stock_enabled ? "Produtos e materiais. Ao concluir um atendimento, o que está na ficha de consumo do serviço sai sozinho do estoque." : "Produtos que você vende junto com o atendimento."}</p>
         </div>
-        <Link href="/painel/estoque/ficha" className="btn-primary">Ficha de consumo</Link>
+        {business.stock_enabled && <Link href="/painel/estoque/ficha" className="btn-primary">Ficha de consumo</Link>}
       </div>
 
-      {active.length > 0 && !materialsCount && (
+      {business.stock_enabled && active.length > 0 && !materialsCount && (
         <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">
           Próximo passo: diga quanto cada serviço usa em <Link href="/painel/estoque/ficha" className="font-semibold underline">Ficha de consumo</Link>. Assim o estoque baixa sozinho.
         </p>

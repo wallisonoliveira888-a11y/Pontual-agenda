@@ -5,6 +5,20 @@ import { saveSettings } from "./actions";
 import type { Business } from "@/lib/types";
 import { formatPhone, moneyInputValue } from "@/lib/format";
 import { ConfirmMessage, type AutoInfo } from "./ConfirmMessage";
+import Link from "next/link";
+import { MODULE_NAMES, planWith, type ModuleId } from "@/lib/plans";
+
+/** Função que o plano atual não inclui: mostra o cadeado e o plano que libera. */
+function Locked({ module }: { module: ModuleId }) {
+  const plan = planWith(module);
+  return (
+    <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
+      <span aria-hidden className="mt-0.5">🔒</span>
+      <span className="flex-1"><span className="font-semibold text-slate-700">{MODULE_NAMES[module]}</span><br /><span className="text-slate-500">Disponível {plan ? `a partir do plano ${plan.name}` : "em outro plano"}. Seus dados ficam guardados.</span></span>
+      <Link href="/painel/assinatura" className="btn-ghost shrink-0 px-3 py-1.5 text-xs">Ver planos</Link>
+    </div>
+  );
+}
 
 const MIN_ADVANCE = [
   [0, "Sem mínimo"], [15, "15 minutos"], [30, "30 minutos"], [60, "1 hora"], [120, "2 horas"],
@@ -14,8 +28,9 @@ const MAX_DAYS = [7, 14, 21, 30, 45, 60, 90];
 const BUFFER = [0, 5, 10, 15, 20, 30];
 const STEP = [10, 15, 20, 30, 60];
 
-export function SettingsForm({ business: b, whatsappAuto }: { business: Business; whatsappAuto: AutoInfo }) {
+export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { business: Business; whatsappAuto: AutoInfo; locked?: ModuleId[] }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
+  const isLocked = (m: ModuleId) => locked.includes(m);
   return (
     <form action={action} className="space-y-6">
       <section className="card space-y-4">
@@ -104,6 +119,8 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
           <input type="checkbox" name="ask_payment" defaultChecked={b.ask_payment} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Perguntar a forma de pagamento ao concluir</span><br /><span className="text-slate-500">Dinheiro, Pix, cartão e o valor cobrado. Desligado: conclui com um toque.</span></span>
         </label>
+        {isLocked("finance") ? <Locked module="finance" /> : (
+          <>
         <label className="flex items-start gap-3">
           <input type="checkbox" name="cash_closing_enabled" defaultChecked={b.cash_closing_enabled} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Fechamento de caixa</span><br /><span className="text-slate-500">No fim do dia, confere o dinheiro da gaveta com o que foi recebido.</span></span>
@@ -112,30 +129,33 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
           <input type="checkbox" name="expenses_enabled" defaultChecked={b.expenses_enabled} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Despesas e lucro</span><br /><span className="text-slate-500">Lança aluguel, contas e compras, e o Caixa mostra quanto sobrou. Desligado: o Caixa mostra só o faturamento.</span></span>
         </label>
-        {b.packages_enabled !== undefined && (
+          </>
+        )}
+        {isLocked("packages") ? <Locked module="packages" /> : b.packages_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="packages_enabled" defaultChecked={b.packages_enabled} className="mt-1 h-4 w-4 accent-coral" />
             <span className="text-sm"><span className="font-semibold">Pacotes e planos mensais</span><br /><span className="text-slate-500">Venda pacotes (ex.: 4 cortes pagos antes) e planos por mês. Ao concluir, escolha &quot;Pacote&quot; e o atendimento é descontado sozinho. A venda entra no Caixa no dia em que foi paga.</span></span>
           </label>
         )}
-        {b.commissions_enabled !== undefined && (
+        {isLocked("commissions") ? <Locked module="commissions" /> : b.commissions_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="commissions_enabled" defaultChecked={b.commissions_enabled} className="mt-1 h-4 w-4 accent-coral" />
             <span className="text-sm"><span className="font-semibold">Comissão dos profissionais</span><br /><span className="text-slate-500">Você define a porcentagem de cada um em Equipe. Ao concluir o atendimento a comissão é calculada sozinha, aparece em Comissões e entra como despesa no lucro.</span></span>
           </label>
         )}
-        {b.stock_enabled !== undefined && (
+        {isLocked("stock") ? <Locked module="stock" /> : b.stock_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="stock_enabled" defaultChecked={b.stock_enabled} className="mt-1 h-4 w-4 accent-coral" />
             <span className="text-sm"><span className="font-semibold">Estoque e ficha de consumo</span><br /><span className="text-slate-500">Cadastre produtos e quanto cada serviço gasta. Ao concluir o atendimento, o material sai sozinho do estoque, o custo entra no lucro e você é avisado quando estiver acabando.</span></span>
           </label>
         )}
-        {b.sales_enabled !== undefined && (
+        {isLocked("sales") ? <Locked module="sales" /> : b.sales_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="sales_enabled" defaultChecked={b.sales_enabled} className="mt-1 h-4 w-4 accent-coral" />
             <span className="text-sm"><span className="font-semibold">Venda de produtos</span><br /><span className="text-slate-500">Venda pomada, shampoo etc. junto com o atendimento, direto na agenda. O valor soma na conta do cliente, sai do estoque e aparece separado no Caixa.</span></span>
           </label>
         )}
+        {!isLocked("finance") && (
         <div>
           <label className="label">Dias que ficaram sem finalizar</label>
           <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">
@@ -144,9 +164,15 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
             <option value="off">Não avisar</option>
           </select>
         </div>
+        )}
       </section>
 
-      {b.loyalty_enabled !== undefined && (
+      {isLocked("loyalty") ? (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Programa de fidelidade</h2>
+          <Locked module="loyalty" />
+        </section>
+      ) : b.loyalty_enabled !== undefined && (
         <section className="card space-y-4">
           <h2 className="font-semibold text-navy">Programa de fidelidade</h2>
           <label className="flex items-start gap-3">
@@ -174,7 +200,12 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
         </section>
       )}
 
-      {b.reviews_enabled !== undefined && (
+      {isLocked("reviews") ? (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Avaliação do atendimento</h2>
+          <Locked module="reviews" />
+        </section>
+      ) : b.reviews_enabled !== undefined && (
         <section className="card space-y-4">
           <h2 className="font-semibold text-navy">Avaliação do atendimento</h2>
           <label className="flex items-start gap-3">

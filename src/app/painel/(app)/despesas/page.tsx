@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { dateKey, dayLabel } from "@/lib/time";
 import { formatMoney } from "@/lib/format";
 import { categoryLabel, fixedOccurrences, type FixedExpense } from "@/lib/expenses";
@@ -16,7 +17,8 @@ function monthShift(date: string, n: number) {
 }
 
 export default async function Page({ searchParams }: PageProps<"/painel/despesas">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return <PlanLock module="finance" title="Despesas" />;
   const sp = await searchParams;
   const today = dateKey(new Date(), business.timezone);
   const month = typeof sp.m === "string" && /^\d{4}-\d{2}$/.test(sp.m) ? `${sp.m}-01` : today.slice(0, 8) + "01";

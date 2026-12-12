@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { dateKey, dayLabel, localToDate, timeLabel, weekdayName } from "@/lib/time";
 import { formatMoney } from "@/lib/format";
 import { revenueOf } from "@/lib/cash";
@@ -15,7 +16,8 @@ type Row = {
 };
 
 export default async function Page({ searchParams }: PageProps<"/painel/comissoes">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("commissions")) return <PlanLock module="commissions" title="Comissões" />;
   const tz = business.timezone;
   const today = dateKey(new Date(), tz);
   const { day, period } = readPeriod(await searchParams, today, "mes");

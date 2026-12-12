@@ -3,7 +3,7 @@
 import { getBusinessBySlug } from "./data";
 import { availableSlots } from "@/lib/availability";
 import { addDays, dateKey, localToDate } from "@/lib/time";
-import { businessIsActive } from "@/lib/active";
+import { businessHasModule, businessIsActive } from "@/lib/active";
 import { after } from "next/server";
 import { sendConfirmation } from "@/lib/whatsapp";
 import type { PublicLoyalty } from "@/lib/loyalty";
@@ -72,7 +72,7 @@ export async function bookAppointment(input: {
     }));
   }
   // Cartão fidelidade do cliente (se o estabelecimento usa)
-  const loyalty = business.loyalty_enabled
+  const loyalty = business.loyalty_enabled && (await businessHasModule(business.id, "loyalty"))
     ? ((await supabase.rpc("public_loyalty", { p_slug: business.slug, p_phone: input.phone })).data as PublicLoyalty | null)
     : null;
   return {

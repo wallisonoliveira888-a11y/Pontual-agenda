@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { dateKey, dayLabel } from "@/lib/time";
 import { stars } from "@/lib/reviews";
 import { toggleReviewHidden } from "./actions";
@@ -13,7 +14,8 @@ type Review = {
 };
 
 export default async function Page({ searchParams }: PageProps<"/painel/avaliacoes">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("reviews")) return <PlanLock module="reviews" title="Avaliações" />;
   const tz = business.timezone;
   if (!business.reviews_enabled) {
     return (
