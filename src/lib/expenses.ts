@@ -12,6 +12,7 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 
 export function categoryLabel(v: string): string {
+  if (v === "comissoes") return "Comissões";
   return EXPENSE_CATEGORIES.find((c) => c.value === v)?.label ?? "Outros";
 }
 

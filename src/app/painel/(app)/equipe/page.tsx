@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import type { Professional } from "@/lib/types";
 import { dateKey, dayLabel, timeLabel, weekdayName } from "@/lib/time";
@@ -24,13 +25,14 @@ export default async function Page() {
         <div>
           <h1 className="text-xl font-bold text-navy">Equipe e horários</h1>
           <p className="text-sm text-slate-500">Dias e horários de trabalho de cada profissional, com intervalo de almoço. O link só mostra horários dentro do expediente.</p>
+          {business.commissions_enabled && <p className="mt-1 text-sm text-slate-500">Comissão: porcentagem do valor de cada atendimento concluído. Veja quanto cada um tem a receber em <Link href="/painel/comissoes" className="font-semibold text-coral">Comissões</Link>.</p>}
         </div>
         {profs.map((p) => (
-          <ProfessionalForm key={p.id} professional={p} canDelete={profs.length > 1} />
+          <ProfessionalForm key={p.id} professional={p} canDelete={profs.length > 1} showCommission={business.commissions_enabled} />
         ))}
         <details className="card">
           <summary className="cursor-pointer font-semibold text-coral">+ Adicionar profissional</summary>
-          <div className="mt-3"><ProfessionalForm /></div>
+          <div className="mt-3"><ProfessionalForm showCommission={business.commissions_enabled} /></div>
         </details>
       </section>
 

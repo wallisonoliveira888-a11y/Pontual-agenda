@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
-import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekday, weekdayName } from "@/lib/time";
+import { dateKey, dayLabel, localToDate, timeLabel, weekdayName } from "@/lib/time";
+import { periodRange, readPeriod } from "@/lib/period";
 import { formatMoney } from "@/lib/format";
 import { PAYMENT_METHODS, paymentLabel, revenueOf } from "@/lib/cash";
 import { CloseCashForm } from "./CloseCashForm";
@@ -13,40 +14,21 @@ export const metadata: Metadata = { title: "Caixa" };
 type Row = {
   id: string; professional_id: string; starts_at: string; status: string; services_label: string;
   price_cents: number | null; paid_cents: number | null; payment_method: string | null;
+  commission_cents?: number | null;
   customers: { name: string } | null;
 };
-const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
-function monthShift(date: string, n: number) {
-  const [y, m] = date.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1 + n, 1));
-  return dt.toISOString().slice(0, 10);
-}
-
 export default async function Page({ searchParams }: PageProps<"/painel/caixa">) {
   const { supabase, business } = await requireBusiness();
   const tz = business.timezone;
   const sp = await searchParams;
   const today = dateKey(new Date(), tz);
-  const day = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
-  const period = sp.p === "semana" || sp.p === "mes" ? sp.p : "dia";
-
-  let from = day, to = addDays(day, 1), title = day === today ? "Hoje" : longDayLabel(day), prev = addDays(day, -1), next = addDays(day, 1);
-  if (period === "semana") {
-    from = addDays(day, -((weekday(day) + 6) % 7)); // segunda
-    to = addDays(from, 7);
-    title = `Semana de ${dayLabel(from)} a ${dayLabel(addDays(from, 6))}`;
-    prev = addDays(from, -7); next = addDays(from, 7);
-  } else if (period === "mes") {
-    from = day.slice(0, 8) + "01";
-    to = monthShift(from, 1);
-    title = `${MONTHS[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`;
-    prev = monthShift(from, -1); next = to;
-  }
+  const { day, period } = readPeriod(sp, today);
+  const { from, to, title, prev, next } = periodRange(day, period, today);
+  const commissionsOn = business.commissions_enabled === true;
 
   const [{ data }, { data: profs }, { data: closing }] = await Promise.all([
     supabase.from("appointments")
-      .select("id, professional_id, starts_at, status, services_label, price_cents, paid_cents, payment_method, customers(name)")
+      .select(`id, professional_id, starts_at, status, services_label, price_cents, paid_cents, payment_method, customers(name)${commissionsOn ? ", commission_cents" : ""}`)
       .eq("business_id", business.id).in("status", ["done", "no_show"])
       .gte("starts_at", localToDate(from, "00:00", tz).toISOString())
       .lt("starts_at", localToDate(to, "00:00", tz).toISOString())
@@ -63,13 +45,20 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
         supabase.from("fixed_expenses").select("*").eq("business_id", business.id).returns<FixedExpense[]>(),
       ])
     : [{ data: [] }, { data: [] as FixedExpense[] }];
-  const expenseItems = [...(oneOff ?? []), ...fixedOccurrences(fixedList ?? [], from, to)];
+  const doneRows = (data ?? []).filter((a) => a.status === "done");
+  const commissionTotal = commissionsOn ? doneRows.reduce((t, a) => t + (a.commission_cents ?? 0), 0) : 0;
+  const expenseItems = [
+    ...(oneOff ?? []),
+    ...fixedOccurrences(fixedList ?? [], from, to),
+    // Comissões entram sozinhas como despesa
+    ...(commissionTotal > 0 ? [{ id: "comissoes", description: "Comissões", category: "comissoes", amount_cents: commissionTotal, date: from }] : []),
+  ];
   const expensesTotal = expenseItems.reduce((t, e) => t + e.amount_cents, 0);
   const byCategory = [...new Set(expenseItems.map((e) => e.category))]
     .map((c) => ({ label: categoryLabel(c), value: expenseItems.filter((e) => e.category === c).reduce((t, e) => t + e.amount_cents, 0) }))
     .sort((a, b) => b.value - a.value);
 
-  const done = (data ?? []).filter((a) => a.status === "done");
+  const done = doneRows;
   const noShows = (data ?? []).filter((a) => a.status === "no_show").length;
   const total = done.reduce((t, a) => t + revenueOf(a), 0);
   const byMethod = [...PAYMENT_METHODS.map((m) => m.value), null].map((m) => ({
@@ -81,6 +70,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
     name: p.name,
     value: done.filter((a) => a.professional_id === p.id).reduce((t, a) => t + revenueOf(a), 0),
     count: done.filter((a) => a.professional_id === p.id).length,
+    commission: done.filter((a) => a.professional_id === p.id).reduce((t, a) => t + (a.commission_cents ?? 0), 0),
   })).filter((x) => x.count > 0);
   const cash = done.filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0);
   const q = (d: string, p = period) => `/painel/caixa?d=${d}&p=${p}`;
@@ -137,6 +127,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
               </ul>
             </div>
           )}
+          {commissionTotal > 0 && <p className="hint">As comissões já entram sozinhas. Não precisa lançar de novo em Despesas.</p>}
           {period === "dia" && expenseItems.some((e) => "fixed" in e) && <p className="hint">Despesas fixas entram no dia do vencimento. Veja o mês para ter a visão completa.</p>}
         </section>
       )}
@@ -152,12 +143,18 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
         </section>
       )}
 
-      {byProf.length > 1 && (
+      {(byProf.length > 1 || (commissionsOn && byProf.length > 0)) && (
         <section className="card">
-          <h2 className="mb-2 font-semibold text-navy">Por profissional</h2>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-navy">Por profissional</h2>
+            {commissionsOn && <Link href={`/painel/comissoes?d=${day}&p=${period}`} className="text-sm font-semibold text-coral">Ver comissões</Link>}
+          </div>
           <ul className="divide-y divide-slate-100 text-sm">
             {byProf.map((p) => (
-              <li key={p.name} className="flex justify-between py-1.5"><span>{p.name} <span className="text-slate-400">({p.count})</span></span><b>{formatMoney(p.value)}</b></li>
+              <li key={p.name} className="flex justify-between py-1.5">
+                <span>{p.name} <span className="text-slate-400">({p.count})</span></span>
+                <span className="text-right"><b>{formatMoney(p.value)}</b>{commissionsOn && <><br /><span className="text-xs text-slate-500">comissão {formatMoney(p.commission) || "R$ 0,00"}</span></>}</span>
+              </li>
             ))}
           </ul>
         </section>

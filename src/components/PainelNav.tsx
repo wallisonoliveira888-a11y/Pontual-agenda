@@ -19,7 +19,11 @@ export function PainelNav() {
   return (
     <nav className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2">
       {ITEMS.map((item) => {
-        const active = item.href === "/painel" ? path === "/painel" || path === "/painel/novo" || path === "/painel/finalizar" : path.startsWith(item.href);
+        const active = item.href === "/painel"
+          ? path === "/painel" || path === "/painel/novo" || path === "/painel/finalizar"
+          : item.href === "/painel/caixa"
+            ? ["/painel/caixa", "/painel/despesas", "/painel/comissoes"].some((p) => path.startsWith(p))
+            : path.startsWith(item.href);
         return (
           <Link
             key={item.href}

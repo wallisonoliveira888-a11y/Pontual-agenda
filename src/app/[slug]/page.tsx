@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/LegalPage";
 import { notFound } from "next/navigation";
 import { getBusinessBySlug } from "./data";
-import type { Combo, Professional, Service } from "@/lib/types";
+import { PUBLIC_PROFESSIONAL_COLUMNS, type Combo, type Professional, type Service } from "@/lib/types";
 import { dateKey } from "@/lib/time";
 import { formatPhone, whatsappLink } from "@/lib/format";
 import { BookingFlow } from "./BookingFlow";
@@ -28,7 +28,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const [{ data: services }, { data: combos }, { data: professionals }, active] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").order("created_at").returns<Service[]>(),
     supabase.from("combos").select("*, combo_services(service_id)").eq("business_id", business.id).eq("active", true).returns<Combo[]>(),
-    supabase.from("professionals").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
+    supabase.from("professionals").select(PUBLIC_PROFESSIONAL_COLUMNS).eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
     businessIsActive(supabase, business.id),
   ]);
 

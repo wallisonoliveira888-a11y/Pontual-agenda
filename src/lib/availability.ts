@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Business, Busy, Combo, Professional, Service } from "./types";
+import { PUBLIC_PROFESSIONAL_COLUMNS, type Business, type Busy, type Combo, type Professional, type Service } from "./types";
 import { addDays, localToDate } from "./time";
 import { computeSlots, summarize, type Slot } from "./slots";
 
@@ -13,7 +13,7 @@ export async function availableSlots(
   const [{ data: services }, { data: combos }, { data: professionals }] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).returns<Service[]>(),
     supabase.from("combos").select("*, combo_services(service_id)").eq("business_id", business.id).eq("active", true).returns<Combo[]>(),
-    supabase.from("professionals").select("*").eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
+    supabase.from("professionals").select(PUBLIC_PROFESSIONAL_COLUMNS).eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
   ]);
   const selected = (services ?? []).filter((s) => opts.serviceIds.includes(s.id));
   if (selected.length === 0) return { slots: [], duration: 0 };
