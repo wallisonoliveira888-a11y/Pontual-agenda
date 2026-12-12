@@ -46,12 +46,22 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
       ])
     : [{ data: [] }, { data: [] as FixedExpense[] }];
   const doneRows = (data ?? []).filter((a) => a.status === "done");
+  // Material usado (ficha de consumo) dos atendimentos do período
+  const { data: used } = business.expenses_enabled && business.stock_enabled
+    ? await supabase.from("stock_movements")
+        .select("cost_cents, appointments!inner(starts_at)")
+        .eq("business_id", business.id).eq("kind", "consumo")
+        .gte("appointments.starts_at", localToDate(from, "00:00", tz).toISOString())
+        .lt("appointments.starts_at", localToDate(to, "00:00", tz).toISOString())
+    : { data: [] as { cost_cents: number }[] };
+  const materialTotal = (used ?? []).reduce((t, m) => t + (m.cost_cents ?? 0), 0);
   const commissionTotal = commissionsOn ? doneRows.reduce((t, a) => t + (a.commission_cents ?? 0), 0) : 0;
   const expenseItems = [
     ...(oneOff ?? []),
     ...fixedOccurrences(fixedList ?? [], from, to),
     // Comissões entram sozinhas como despesa
     ...(commissionTotal > 0 ? [{ id: "comissoes", description: "Comissões", category: "comissoes", amount_cents: commissionTotal, date: from }] : []),
+    ...(materialTotal > 0 ? [{ id: "material", description: "Material usado", category: "material", amount_cents: materialTotal, date: from }] : []),
   ];
   const expensesTotal = expenseItems.reduce((t, e) => t + e.amount_cents, 0);
   const byCategory = [...new Set(expenseItems.map((e) => e.category))]
@@ -128,6 +138,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
             </div>
           )}
           {commissionTotal > 0 && <p className="hint">As comissões já entram sozinhas. Não precisa lançar de novo em Despesas.</p>}
+          {materialTotal > 0 && <p className="hint">Material usado vem da ficha de consumo (pelo custo). Compras para o estoque não entram aqui: o material conta quando é usado.</p>}
           {period === "dia" && expenseItems.some((e) => "fixed" in e) && <p className="hint">Despesas fixas entram no dia do vencimento. Veja o mês para ter a visão completa.</p>}
         </section>
       )}

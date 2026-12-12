@@ -32,6 +32,8 @@ export type Business = {
   whatsapp_confirm_text?: string | null;
   // Comissão por profissional (migração 010)
   commissions_enabled?: boolean;
+  // Estoque e ficha de consumo (migração 011)
+  stock_enabled?: boolean;
 };
 
 export type Professional = {

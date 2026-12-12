@@ -13,6 +13,7 @@ export const EXPENSE_CATEGORIES = [
 
 export function categoryLabel(v: string): string {
   if (v === "comissoes") return "Comissões";
+  if (v === "material") return "Material usado";
   return EXPENSE_CATEGORIES.find((c) => c.value === v)?.label ?? "Outros";
 }
 
