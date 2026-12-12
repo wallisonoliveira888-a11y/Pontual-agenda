@@ -42,6 +42,10 @@ export type Business = {
   loyalty_reward?: string;
   loyalty_min_cents?: number;
   loyalty_since?: string | null;
+  // Avaliação pós-atendimento (migração 014)
+  reviews_enabled?: boolean;
+  reviews_public?: boolean;
+  google_review_url?: string | null;
 };
 
 export type Professional = {
