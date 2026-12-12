@@ -5,6 +5,8 @@ import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekd
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { redeemLoyalty, removeSale, setAppointmentStatus } from "./actions";
 import { loyaltyFor } from "@/lib/loyalty";
+import { siteUrl } from "@/lib/site";
+import { reviewRequestText } from "@/lib/reviews";
 import { SellButton, type SaleProduct } from "@/components/SellButton";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
@@ -28,6 +30,7 @@ type Appt = {
   recurring_id: string | null;
   customer_id: string | null;
   customers: { name: string; phone: string } | null;
+  review_token?: string;
 };
 
 type SaleItem = { id: string; appointment_id: string; name: string; qty: number; unit_price_cents: number };
@@ -61,7 +64,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const from = localToDate(day, "00:00", tz).toISOString();
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
-  const SELECT = "id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)";
+  const reviewsOn = business.reviews_enabled === true;
+  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)${reviewsOn ? ", review_token" : ""}`;
   const todayStart = localToDate(today, "00:00", tz).toISOString();
 
   // Tudo em paralelo: só os horários esperam a reserva dos clientes fixos.
@@ -107,6 +111,14 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
           .eq("active", true).eq("for_sale", true).not("sale_price_cents", "is", null).order("name").returns<SaleProduct[]>(),
       ])
     : [{ data: [] as SaleItem[] }, { data: [] as SaleProduct[] }];
+  const doneIds = (appts ?? []).filter((a) => a.status === "done").map((a) => a.id);
+  const [{ data: reviewRows }, site] = reviewsOn
+    ? await Promise.all([
+        doneIds.length ? supabase.from("reviews").select("appointment_id, rating").in("appointment_id", doneIds) : Promise.resolve({ data: [] }),
+        siteUrl(),
+      ])
+    : [{ data: [] }, ""];
+  const ratingOf = (id: string) => ((reviewRows ?? []) as { appointment_id: string; rating: number }[]).find((r) => r.appointment_id === id)?.rating;
   const loyalty = await loyaltyFor(supabase, business.loyalty_enabled, (appts ?? []).map((a) => a.customer_id));
   const goal = business.loyalty_goal ?? 10;
   const itemsOf = (id: string) => ((saleItems ?? []) as SaleItem[]).filter((i) => i.appointment_id === id);
@@ -266,6 +278,19 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                           >
                             📩 Enviar confirmação
                           </a>
+                        )}
+                        {reviewsOn && a.status === "done" && a.review_token && (
+                          ratingOf(a.id) ? (
+                            <span className="text-sm text-amber-600" title="Nota que o cliente deu">{"★".repeat(ratingOf(a.id)!)} avaliou</span>
+                          ) : (
+                            <a
+                              target="_blank"
+                              className="text-sm text-amber-700 hover:underline"
+                              href={whatsappLink(phone, reviewRequestText(a.customers?.name ?? "", business.name, `${site}/avaliar/${a.review_token}`))}
+                            >
+                              ⭐ Pedir avaliação
+                            </a>
+                          )
                         )}
                       </p>
                     )}

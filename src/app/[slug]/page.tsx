@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { stars, type PublicReviews } from "@/lib/reviews";
 import Image from "next/image";
 import Link from "next/link";
 import { LegalLinks } from "@/components/LegalPage";
@@ -31,6 +32,9 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     supabase.from("professionals").select(PUBLIC_PROFESSIONAL_COLUMNS).eq("business_id", business.id).eq("active", true).order("sort").returns<Professional[]>(),
     businessIsActive(supabase, business.id),
   ]);
+  const reviews = business.reviews_enabled && business.reviews_public
+    ? ((await supabase.rpc("public_reviews", { p_slug: business.slug })).data as PublicReviews | null)
+    : null;
 
   const profs = professionals ?? [];
   // Dias em que pelo menos um profissional trabalha (0 = domingo)
@@ -47,6 +51,24 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
           </a>
         )}
         {business.about && <p className="mx-auto mt-3 max-w-md rounded-xl bg-white px-3 py-2 text-sm text-slate-600">{business.about}</p>}
+        {reviews && (
+          <details className="mx-auto mt-3 max-w-md text-sm">
+            <summary className="cursor-pointer list-none text-slate-600">
+              <span className="text-amber-500">{stars(reviews.average)}</span> <b>{String(reviews.average).replace(".", ",")}</b> ({reviews.count} avaliaç{reviews.count === 1 ? "ão" : "ões"})
+              {reviews.latest.length > 0 && <span className="text-coral"> · ver comentários</span>}
+            </summary>
+            {reviews.latest.length > 0 && (
+              <ul className="mt-2 space-y-2 text-left">
+                {reviews.latest.map((r, i) => (
+                  <li key={i} className="rounded-xl bg-white px-3 py-2">
+                    <p><span className="text-amber-500">{stars(r.rating)}</span> <span className="font-medium">{r.name}</span></p>
+                    <p className="text-slate-600">“{r.comment}”</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        )}
       </header>
 
       {business.booking_mode === "off" || !active ? (

@@ -61,6 +61,13 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     modules.loyalty_min_cents = min ?? 0;
     if (on && !business.loyalty_since) modules.loyalty_since = new Date().toISOString();
   }
+  if (business.reviews_enabled !== undefined) {
+    const url = String(formData.get("google_review_url") ?? "").trim();
+    if (url && !/^https:\/\/\S+$/.test(url)) return { error: "O link do Google precisa começar com https://" };
+    modules.reviews_enabled = formData.get("reviews_enabled") === "on";
+    modules.reviews_public = formData.get("reviews_public") === "on";
+    modules.google_review_url = url.slice(0, 300) || null;
+  }
   const { error } = await supabase.from("businesses").update({ ...payload, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");

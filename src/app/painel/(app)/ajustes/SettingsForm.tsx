@@ -168,6 +168,25 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
         </section>
       )}
 
+      {b.reviews_enabled !== undefined && (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Avaliação do atendimento</h2>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="reviews_enabled" defaultChecked={b.reviews_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Pedir avaliação depois do atendimento</span><br /><span className="text-slate-500">Nos atendimentos concluídos aparece o botão &quot;Pedir avaliação&quot;, que abre o WhatsApp com um link para o cliente dar de 1 a 5 estrelas.</span></span>
+          </label>
+          <div>
+            <label className="label">Link para avaliar no Google (opcional)</label>
+            <input name="google_review_url" type="url" defaultValue={b.google_review_url ?? ""} className="input" placeholder="https://g.page/r/.../review" />
+            <p className="hint mt-1">Quem der 5 estrelas é convidado a avaliar também no Google. Pegue o link no Perfil da Empresa no Google › &quot;Pedir avaliações&quot;.</p>
+          </div>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="reviews_public" defaultChecked={b.reviews_public} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Mostrar a nota no meu link</span><br /><span className="text-slate-500">O cliente vê a média de estrelas e os últimos comentários antes de agendar.</span></span>
+          </label>
+        </section>
+      )}
+
       <div className="flex items-center gap-3 pb-6">
         <button className="btn-primary px-6" disabled={pending}>{pending ? "Salvando..." : "Salvar ajustes"}</button>
         {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
