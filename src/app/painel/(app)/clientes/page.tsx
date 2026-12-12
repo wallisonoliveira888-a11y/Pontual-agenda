@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { dateKey, dayLabel, daysSince, sinceLabel } from "@/lib/time";
 import { formatMoney, formatPhone } from "@/lib/format";
+import { ImportContacts } from "./ImportContacts";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -25,6 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/clientes
         <h1 className="text-xl font-bold text-navy">Clientes</h1>
         <p className="text-sm text-slate-500">Todo mundo que já marcou horário, com histórico e quanto gastou.</p>
       </div>
+      <ImportContacts />
       <form className="flex gap-2">
         <input name="q" defaultValue={search} placeholder="Buscar por nome ou telefone" className="input" />
         <button className="btn-dark">Buscar</button>
