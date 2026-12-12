@@ -13,6 +13,9 @@ export type Product = {
   min_qty: number;
   unit_cost_cents: number;
   active: boolean;
+  // Venda (migração 012; pode faltar)
+  for_sale?: boolean;
+  sale_price_cents?: number | null;
 };
 
 export function unitShort(u: string) {

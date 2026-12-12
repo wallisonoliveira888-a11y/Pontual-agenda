@@ -16,7 +16,7 @@ type Movement = {
 
 export default async function Page() {
   const { supabase, business } = await requireBusiness();
-  if (!business.stock_enabled) return <StockOff />;
+  if (!business.stock_enabled && !business.sales_enabled) return <StockOff />;
   const tz = business.timezone;
   const [{ data: products }, { data: movements }, { count: materialsCount }] = await Promise.all([
     supabase.from("products").select("*").eq("business_id", business.id).order("name").returns<Product[]>(),
@@ -71,7 +71,7 @@ export default async function Page() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{p.name}</p>
-                  <p className="hint">custo {formatUnitCost(p.unit_cost_cents)} por {p.unit === "un" ? "unidade" : p.unit}{Number(p.min_qty) > 0 && <> · avisa com {formatQty(p.min_qty, p.unit)}</>}</p>
+                  <p className="hint">{p.for_sale && business.sales_enabled && p.sale_price_cents ? <>à venda por {formatMoney(p.sale_price_cents)} · </> : null}custo {formatUnitCost(p.unit_cost_cents)} por {p.unit === "un" ? "unidade" : p.unit}{Number(p.min_qty) > 0 && <> · avisa com {formatQty(p.min_qty, p.unit)}</>}</p>
                 </div>
                 <p className={`shrink-0 text-lg font-bold ${isLow ? "text-red-600" : "text-navy"}`}>{formatQty(p.stock_qty, p.unit)}</p>
               </div>
@@ -80,7 +80,7 @@ export default async function Page() {
                 <summary className="cursor-pointer text-sm font-semibold text-slate-500">Ajustar contagem ou editar</summary>
                 <div className="mt-3 space-y-4">
                   <AdjustForm product={p} />
-                  <div className="border-t border-slate-100 pt-3"><ProductForm product={p} /></div>
+                  <div className="border-t border-slate-100 pt-3"><ProductForm product={p} sales={business.sales_enabled} /></div>
                   <form action={toggleProduct}>
                     <input type="hidden" name="id" value={p.id} />
                     <input type="hidden" name="active" value="0" />
@@ -95,7 +95,7 @@ export default async function Page() {
 
       <details className="card" open={active.length === 0}>
         <summary className="cursor-pointer font-semibold text-coral">+ Cadastrar produto</summary>
-        <div className="mt-3"><ProductForm /></div>
+        <div className="mt-3"><ProductForm sales={business.sales_enabled} /></div>
       </details>
 
       {inactive.length > 0 && (

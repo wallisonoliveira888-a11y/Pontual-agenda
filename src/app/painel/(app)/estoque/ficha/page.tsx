@@ -13,7 +13,7 @@ type Material = { service_id: string; product_id: string; qty: number };
 
 export default async function Page() {
   const { supabase, business } = await requireBusiness();
-  if (!business.stock_enabled) return <StockOff />;
+  if (!business.stock_enabled && !business.sales_enabled) return <StockOff />;
   const [{ data: services }, { data: products }, { data: materials }] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort").order("created_at").returns<Service[]>(),
     supabase.from("products").select("id, name, unit, unit_cost_cents").eq("business_id", business.id).eq("active", true).order("name").returns<Product[]>(),

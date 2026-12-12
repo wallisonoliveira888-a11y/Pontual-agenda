@@ -30,6 +30,14 @@ export async function saveProduct(_: StockState, formData: FormData): Promise<St
   if (Number.isNaN(min) || min < 0) return { error: "Confira o estoque mínimo." };
 
   const payload: Record<string, unknown> = { name, unit, min_qty: min };
+  if (formData.get("sales_fields") === "1") {
+    const price = parseMoney(formData.get("sale_price"));
+    const forSale = formData.get("for_sale") === "on";
+    if (Number.isNaN(price)) return { error: "Confira o preço de venda, ex.: 45 ou 45,90." };
+    if (forSale && !price) return { error: "Informe o preço de venda." };
+    payload.for_sale = forSale;
+    payload.sale_price_cents = price;
+  }
 
   if (id) {
     const rawCost = String(formData.get("unit_cost") ?? "").replace(/R\$|\s/g, "").replace(",", ".");

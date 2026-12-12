@@ -34,6 +34,11 @@ export async function saveProfessional(_: ActionState, formData: FormData): Prom
     if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { error: "A comissão precisa ser de 0 a 100%." };
     payload.commission_percent = Math.round(pct * 100) / 100;
   }
+  if (business.commissions_enabled && business.sales_enabled && formData.has("product_commission_percent")) {
+    const pct = Number(String(formData.get("product_commission_percent") ?? "0").replace(",", ".").replace("%", "").trim() || "0");
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { error: "A comissão em produtos precisa ser de 0 a 100%." };
+    payload.product_commission_percent = Math.round(pct * 100) / 100;
+  }
   const id = String(formData.get("id") ?? "");
 
   // Limite de profissionais do plano

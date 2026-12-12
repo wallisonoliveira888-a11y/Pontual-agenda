@@ -34,6 +34,8 @@ export type Business = {
   commissions_enabled?: boolean;
   // Estoque e ficha de consumo (migração 011)
   stock_enabled?: boolean;
+  // Venda de produtos (migração 012)
+  sales_enabled?: boolean;
 };
 
 export type Professional = {
@@ -45,6 +47,7 @@ export type Professional = {
   schedule: Schedule;
   // Comissão (migração 010; não aparece no link público)
   commission_percent?: number;
+  product_commission_percent?: number;
 };
 
 /** Colunas do profissional que o link público pode ler (sem comissão). */

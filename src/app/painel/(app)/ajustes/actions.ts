@@ -45,6 +45,7 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   const modules: Record<string, unknown> = {};
   if (business.commissions_enabled !== undefined) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
   if (business.stock_enabled !== undefined) modules.stock_enabled = formData.get("stock_enabled") === "on";
+  if (business.sales_enabled !== undefined) modules.sales_enabled = formData.get("sales_enabled") === "on";
   const { error } = await supabase.from("businesses").update({ ...payload, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");

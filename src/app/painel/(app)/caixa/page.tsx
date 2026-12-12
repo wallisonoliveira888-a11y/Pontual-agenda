@@ -15,6 +15,7 @@ type Row = {
   id: string; professional_id: string; starts_at: string; status: string; services_label: string;
   price_cents: number | null; paid_cents: number | null; payment_method: string | null;
   commission_cents?: number | null;
+  products_cents?: number;
   customers: { name: string } | null;
 };
 export default async function Page({ searchParams }: PageProps<"/painel/caixa">) {
@@ -25,10 +26,11 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
   const { day, period } = readPeriod(sp, today);
   const { from, to, title, prev, next } = periodRange(day, period, today);
   const commissionsOn = business.commissions_enabled === true;
+  const salesOn = business.sales_enabled === true;
 
   const [{ data }, { data: profs }, { data: closing }] = await Promise.all([
     supabase.from("appointments")
-      .select(`id, professional_id, starts_at, status, services_label, price_cents, paid_cents, payment_method, customers(name)${commissionsOn ? ", commission_cents" : ""}`)
+      .select(`id, professional_id, starts_at, status, services_label, price_cents, paid_cents, payment_method, customers(name)${commissionsOn ? ", commission_cents" : ""}${salesOn ? ", products_cents" : ""}`)
       .eq("business_id", business.id).in("status", ["done", "no_show"])
       .gte("starts_at", localToDate(from, "00:00", tz).toISOString())
       .lt("starts_at", localToDate(to, "00:00", tz).toISOString())
@@ -47,10 +49,10 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
     : [{ data: [] }, { data: [] as FixedExpense[] }];
   const doneRows = (data ?? []).filter((a) => a.status === "done");
   // Material usado (ficha de consumo) dos atendimentos do período
-  const { data: used } = business.expenses_enabled && business.stock_enabled
+  const { data: used } = business.expenses_enabled && (business.stock_enabled || salesOn)
     ? await supabase.from("stock_movements")
         .select("cost_cents, appointments!inner(starts_at)")
-        .eq("business_id", business.id).eq("kind", "consumo")
+        .eq("business_id", business.id).in("kind", ["consumo", "venda"])
         .gte("appointments.starts_at", localToDate(from, "00:00", tz).toISOString())
         .lt("appointments.starts_at", localToDate(to, "00:00", tz).toISOString())
     : { data: [] as { cost_cents: number }[] };
@@ -82,6 +84,8 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
     count: done.filter((a) => a.professional_id === p.id).length,
     commission: done.filter((a) => a.professional_id === p.id).reduce((t, a) => t + (a.commission_cents ?? 0), 0),
   })).filter((x) => x.count > 0);
+  // Quanto do faturado veio de produtos (o que foi cobrado a menos sai dos serviços)
+  const productsTotal = done.reduce((t, a) => t + Math.min(a.products_cents ?? 0, revenueOf(a)), 0);
   const cash = done.filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0);
   const q = (d: string, p = period) => `/painel/caixa?d=${d}&p=${p}`;
 
@@ -109,6 +113,11 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
         <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length ? formatMoney(Math.round(total / done.length)) : "-"}</p><p className="hint">média por cliente</p></div>
         <div className="card p-3"><p className="text-xl font-bold text-red-600">{noShows}</p><p className="hint">faltas</p></div>
       </div>
+      {salesOn && productsTotal > 0 && (
+        <p className="-mt-2 text-sm text-slate-600">
+          Serviços <b>{formatMoney(total - productsTotal) || "R$ 0,00"}</b> · Produtos vendidos <b>{formatMoney(productsTotal)}</b>
+        </p>
+      )}
 
       {business.expenses_enabled && (
         <section className="card space-y-3">
@@ -138,7 +147,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
             </div>
           )}
           {commissionTotal > 0 && <p className="hint">As comissões já entram sozinhas. Não precisa lançar de novo em Despesas.</p>}
-          {materialTotal > 0 && <p className="hint">Material usado vem da ficha de consumo (pelo custo). Compras para o estoque não entram aqui: o material conta quando é usado.</p>}
+          {materialTotal > 0 && <p className="hint">Material usado vem da ficha de consumo e dos produtos vendidos (pelo custo). Compras para o estoque não entram aqui: o material conta quando é usado.</p>}
           {period === "dia" && expenseItems.some((e) => "fixed" in e) && <p className="hint">Despesas fixas entram no dia do vencimento. Veja o mês para ter a visão completa.</p>}
         </section>
       )}
