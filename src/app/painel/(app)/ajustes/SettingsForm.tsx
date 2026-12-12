@@ -112,6 +112,12 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
           <input type="checkbox" name="expenses_enabled" defaultChecked={b.expenses_enabled} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Despesas e lucro</span><br /><span className="text-slate-500">Lança aluguel, contas e compras, e o Caixa mostra quanto sobrou. Desligado: o Caixa mostra só o faturamento.</span></span>
         </label>
+        {b.commissions_enabled !== undefined && (
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="commissions_enabled" defaultChecked={b.commissions_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Comissão dos profissionais</span><br /><span className="text-slate-500">Você define a porcentagem de cada um em Equipe. Ao concluir o atendimento a comissão é calculada sozinha, aparece em Comissões e entra como despesa no lucro.</span></span>
+          </label>
+        )}
         <div>
           <label className="label">Dias que ficaram sem finalizar</label>
           <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">

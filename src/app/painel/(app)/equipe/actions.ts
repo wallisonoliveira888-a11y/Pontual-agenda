@@ -28,7 +28,12 @@ export async function saveProfessional(_: ActionState, formData: FormData): Prom
     schedule[d] = { open: true, start, end, ...(bs && be ? { break_start: bs, break_end: be } : {}) };
   }
 
-  const payload = { name, schedule, active: formData.get("active") === "on" };
+  const payload: Record<string, unknown> = { name, schedule, active: formData.get("active") === "on" };
+  if (business.commissions_enabled && formData.has("commission_percent")) {
+    const pct = Number(String(formData.get("commission_percent") ?? "0").replace(",", ".").replace("%", "").trim() || "0");
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { error: "A comissão precisa ser de 0 a 100%." };
+    payload.commission_percent = Math.round(pct * 100) / 100;
+  }
   const id = String(formData.get("id") ?? "");
 
   // Limite de profissionais do plano

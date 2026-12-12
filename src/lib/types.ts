@@ -30,6 +30,8 @@ export type Business = {
   // Confirmação pelo WhatsApp (migração 007; podem faltar se o banco ainda não foi atualizado)
   whatsapp_confirm_enabled?: boolean;
   whatsapp_confirm_text?: string | null;
+  // Comissão por profissional (migração 010)
+  commissions_enabled?: boolean;
 };
 
 export type Professional = {
@@ -39,7 +41,12 @@ export type Professional = {
   active: boolean;
   sort: number;
   schedule: Schedule;
+  // Comissão (migração 010; não aparece no link público)
+  commission_percent?: number;
 };
+
+/** Colunas do profissional que o link público pode ler (sem comissão). */
+export const PUBLIC_PROFESSIONAL_COLUMNS = "id, business_id, name, active, sort, schedule";
 
 export type Service = {
   id: string;

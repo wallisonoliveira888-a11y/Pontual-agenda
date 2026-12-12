@@ -8,7 +8,7 @@ import { WEEKDAY_NAMES } from "@/lib/time";
 const DEFAULT_DAY = { open: true, start: "09:00", end: "19:00", break_start: "12:00", break_end: "13:00" };
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-export function ProfessionalForm({ professional, canDelete }: { professional?: Professional; canDelete?: boolean }) {
+export function ProfessionalForm({ professional, canDelete, showCommission }: { professional?: Professional; canDelete?: boolean; showCommission?: boolean }) {
   const [state, action, pending] = useActionState(saveProfessional, undefined);
   const schedule = professional?.schedule ?? {};
   const [open, setOpen] = useState<Record<number, boolean>>(() =>
@@ -24,6 +24,15 @@ export function ProfessionalForm({ professional, canDelete }: { professional?: P
             <label className="label">Nome</label>
             <input name="name" defaultValue={professional?.name} required className="input" />
           </div>
+          {showCommission && (
+            <div className="w-28">
+              <label className="label">Comissão</label>
+              <div className="flex items-center gap-1">
+                <input name="commission_percent" inputMode="decimal" defaultValue={String(professional?.commission_percent ?? 0).replace(".", ",")} className="input py-2" />
+                <span className="text-sm text-slate-500">%</span>
+              </div>
+            </div>
+          )}
           {professional && (
             <label className="flex items-center gap-1.5 pb-3 text-sm text-slate-600">
               <input type="checkbox" name="active" defaultChecked={professional.active} className="h-4 w-4 accent-coral" /> Atendendo

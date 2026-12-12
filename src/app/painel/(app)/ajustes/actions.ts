@@ -41,7 +41,10 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     // Texto padrão fica guardado como "vazio", assim melhorias no padrão chegam para todo mundo
     confirm.whatsapp_confirm_text = !text || text === DEFAULT_CONFIRM_TEXT ? null : text;
   }
-  const { error } = await supabase.from("businesses").update({ ...payload, ...confirm }).eq("id", business.id);
+  // Módulos opcionais: só grava se o banco já tem a coluna (migração rodada)
+  const modules: Record<string, unknown> = {};
+  if (business.commissions_enabled !== undefined) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
+  const { error } = await supabase.from("businesses").update({ ...payload, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");
   return { ok: Date.now() };
