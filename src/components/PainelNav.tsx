@@ -35,7 +35,7 @@ export function PainelNav({ modules = {} }: { modules?: NavModules }) {
         const active = item.href === "/painel"
           ? path === "/painel" || path === "/painel/novo" || path === "/painel/finalizar"
           : item.href === "/painel/caixa"
-            ? ["/painel/caixa", "/painel/despesas", "/painel/comissoes"].some((p) => path.startsWith(p))
+            ? ["/painel/caixa", "/painel/despesas", "/painel/comissoes", "/painel/relatorios"].some((p) => path.startsWith(p))
             : path.startsWith(item.href);
         return (
           <Link
