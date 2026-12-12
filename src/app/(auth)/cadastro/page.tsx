@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signUp } from "../actions";
 import { AuthCard, FormMessage } from "@/components/AuthCard";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export default function Page() {
   const [state, action, pending] = useActionState(signUp, undefined);
@@ -21,7 +22,7 @@ export default function Page() {
         </div>
         <div>
           <label className="label" htmlFor="password">Senha</label>
-          <input className="input" id="password" name="password" type="password" minLength={6} autoComplete="new-password" required />
+          <PasswordInput id="password" name="password" minLength={6} autoComplete="new-password" required />
           <p className="hint mt-1">Pelo menos 6 caracteres.</p>
         </div>
         <label className="flex items-start gap-2 text-sm text-slate-600">
