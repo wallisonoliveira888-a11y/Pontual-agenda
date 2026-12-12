@@ -114,10 +114,11 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
           ))}
         </div>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Link href={q(prev)} className="btn-ghost px-3 py-2">‹ Anterior</Link>
         {day !== today && <Link href={q(today)} className="btn-ghost px-3 py-2">Hoje</Link>}
         {next <= today && <Link href={q(next)} className="btn-ghost px-3 py-2">Próximo ›</Link>}
+        <Link href={`/painel/relatorios?d=${day}&p=${period === "dia" ? "mes" : period}`} className="btn-ghost ml-auto px-3 py-2">📊 Relatórios</Link>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
