@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/owner";
-import { isPaymentMethod } from "@/lib/cash";
+import { isAppointmentPayment } from "@/lib/cash";
 import { parseMoney } from "@/lib/format";
 
 export async function finalizeDay(_: { error?: string } | undefined, formData: FormData) {
@@ -17,10 +17,10 @@ export async function finalizeDay(_: { error?: string } | undefined, formData: F
     const paid = parseMoney(formData.get(`paid_${id}`));
     if (Number.isNaN(paid)) return { error: "Algum valor está inválido. Use números, ex.: 35 ou 35,50." };
     const patch = came
-      ? { status: "done", payment_method: isPaymentMethod(method) ? method : null, paid_cents: paid }
+      ? { status: "done", payment_method: isAppointmentPayment(method) ? method : null, paid_cents: method === "pacote" ? paid ?? 0 : paid }
       : { status: "no_show", payment_method: null, paid_cents: null };
     const { error } = await supabase.from("appointments").update(patch).eq("id", id).eq("business_id", business.id);
-    if (error) return { error: "Não foi possível salvar. Tente de novo." };
+    if (error) return { error: error.message.startsWith("PACOTE:") ? error.message.slice(8) : "Não foi possível salvar. Tente de novo." };
   }
 
   revalidatePath("/painel");

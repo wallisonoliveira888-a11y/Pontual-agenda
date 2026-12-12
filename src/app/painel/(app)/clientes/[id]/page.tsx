@@ -8,6 +8,9 @@ import { paymentLabel, revenueOf } from "@/lib/cash";
 import { CustomerForm } from "./CustomerForm";
 import { loyaltyFor, stampDots } from "@/lib/loyalty";
 import { redeemLoyalty, undoRedeem } from "../../actions";
+import { activePackagesFor, kindLabel, remainingLabel, type ActivePackage } from "@/lib/packages";
+import { RenewForm, SellForm, type Template } from "../../pacotes/forms";
+import { cancelPackage } from "../../pacotes/actions";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 
@@ -39,6 +42,18 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
       ])
     : [new Map(), { data: [] as { id: string; reward: string; created_at: string }[] }];
   const stamps = loyalty.get(c.id)?.stamps ?? 0;
+  const packagesOn = business.packages_enabled === true;
+  const [pkgMap, { data: templates }, { data: pastPkgs }] = packagesOn
+    ? await Promise.all([
+        activePackagesFor(supabase, true, [c.id]),
+        supabase.from("package_templates").select("*").eq("business_id", business.id).eq("active", true).order("created_at").returns<Template[]>(),
+        supabase.from("customer_packages").select("id, name, kind, price_cents, starts_on, ends_on, cancelled_at").eq("customer_id", c.id)
+          .order("starts_on", { ascending: false }).limit(12)
+          .returns<{ id: string; name: string; kind: string; price_cents: number; starts_on: string; ends_on: string; cancelled_at: string | null }[]>(),
+      ])
+    : [new Map<string, ActivePackage[]>(), { data: [] as Template[] }, { data: [] }];
+  const activePkgs: ActivePackage[] = pkgMap.get(c.id) ?? [];
+  const todayKey = dateKey(new Date(), tz);
   const goal = business.loyalty_goal ?? 10;
 
   const list = appts ?? [];
@@ -111,6 +126,51 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+      )}
+
+      {packagesOn && (
+        <section className="card space-y-3">
+          <h2 className="font-semibold text-navy">Pacotes e planos</h2>
+          {activePkgs.length > 0 ? (
+            <ul className="space-y-2">
+              {activePkgs.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 px-3 py-2 text-sm">
+                  <span>📦 <b>{p.name}</b> <span className="text-slate-500">({kindLabel(p.kind)})</span> · {remainingLabel(p)} · até {dayLabel(p.ends_on)}</span>
+                  <span className="flex items-center gap-2">
+                    {p.kind === "plano" && <RenewForm id={p.id} label={p.name} />}
+                    <form action={cancelPackage}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <button className="text-xs text-slate-400 hover:text-red-600">Cancelar</button>
+                    </form>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-500">Nenhum pacote ou plano ativo.</p>
+          )}
+          {(pastPkgs ?? []).some((p) => !activePkgs.some((a) => a.id === p.id)) && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-slate-500">Anteriores</summary>
+              <ul className="mt-1 space-y-1">
+                {(pastPkgs ?? []).filter((p) => !activePkgs.some((a) => a.id === p.id)).map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{p.name} · {formatMoney(p.price_cents)} · {dayLabel(p.starts_on)} a {dayLabel(p.ends_on)}{p.cancelled_at ? " (cancelado)" : p.starts_on > todayKey ? " (começa depois)" : ""}</span>
+                    {p.kind === "plano" && !p.cancelled_at && p.ends_on < todayKey && !activePkgs.some((a) => a.kind === "plano") && <RenewForm id={p.id} label={p.name} />}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {(templates ?? []).length > 0 ? (
+            <details className="border-t border-slate-100 pt-2">
+              <summary className="cursor-pointer text-sm font-semibold text-coral">+ Vender pacote ou plano</summary>
+              <div className="mt-3"><SellForm customerId={c.id} templates={templates ?? []} today={todayKey} /></div>
+            </details>
+          ) : (
+            <p className="hint">Crie seus pacotes e planos em <Link href="/painel/pacotes" className="underline">Pacotes</Link>.</p>
           )}
         </section>
       )}

@@ -46,6 +46,8 @@ export type Business = {
   reviews_enabled?: boolean;
   reviews_public?: boolean;
   google_review_url?: string | null;
+  // Pacotes e planos mensais (migração 015)
+  packages_enabled?: boolean;
 };
 
 export type Professional = {

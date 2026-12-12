@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
-import { isPaymentMethod } from "@/lib/cash";
+import { isAppointmentPayment } from "@/lib/cash";
 import { parseMoney } from "@/lib/format";
 import { after } from "next/server";
 import { sendConfirmation } from "@/lib/whatsapp";
@@ -52,8 +52,8 @@ export async function concludeAppointment(formData: FormData) {
     .from("appointments")
     .update({
       status: "done",
-      payment_method: isPaymentMethod(method) ? method : null,
-      paid_cents: paid === null || Number.isNaN(paid) ? null : paid,
+      payment_method: isAppointmentPayment(method) ? method : null,
+      paid_cents: method === "pacote" ? (paid && !Number.isNaN(paid) ? paid : 0) : paid === null || Number.isNaN(paid) ? null : paid,
     })
     .eq("id", String(formData.get("id")))
     .eq("business_id", business.id);

@@ -15,13 +15,14 @@ export type FinalizeItem = {
   services: string;
   professional: string;
   priceCents: number | null;
+  packageLabel?: string;
 };
 
 export function FinalizeForm({ items, next, showProfessional }: { items: FinalizeItem[]; next: string; showProfessional: boolean }) {
   const [state, action, pending] = useActionState(finalizeDay, undefined);
   const [came, setCame] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, true])));
-  const [method, setMethod] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, "pix"])));
-  const [paid, setPaid] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, moneyInputValue(i.priceCents)])));
+  const [method, setMethod] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, i.packageLabel ? "pacote" : "pix"])));
+  const [paid, setPaid] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, i.packageLabel ? "0,00" : moneyInputValue(i.priceCents)])));
   const days = [...new Set(items.map((i) => i.day))];
 
   const total = items.reduce((t, i) => {
@@ -39,7 +40,7 @@ export function FinalizeForm({ items, next, showProfessional }: { items: Finaliz
         {PAYMENT_METHODS.map((m) => (
           <button
             type="button" key={m.value} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium hover:border-navy"
-            onClick={() => setMethod(Object.fromEntries(items.map((i) => [i.id, m.value])))}
+            onClick={() => setMethod(Object.fromEntries(items.map((i) => [i.id, i.packageLabel && method[i.id] === "pacote" ? "pacote" : m.value])))}
           >
             {m.label}
           </button>
@@ -66,7 +67,16 @@ export function FinalizeForm({ items, next, showProfessional }: { items: Finaliz
                 </div>
                 {came[i.id] && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <select value={method[i.id]} onChange={(e) => setMethod({ ...method, [i.id]: e.target.value })} className="input w-auto py-1.5 text-sm">
+                    <select
+                      value={method[i.id]} className="input w-auto py-1.5 text-sm"
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setMethod({ ...method, [i.id]: v });
+                        if (v === "pacote") setPaid({ ...paid, [i.id]: "0,00" });
+                        else if (method[i.id] === "pacote") setPaid({ ...paid, [i.id]: moneyInputValue(i.priceCents) });
+                      }}
+                    >
+                      {i.packageLabel && <option value="pacote">📦 {i.packageLabel}</option>}
                       {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                     </select>
                     <span className="text-sm text-slate-500">R$</span>

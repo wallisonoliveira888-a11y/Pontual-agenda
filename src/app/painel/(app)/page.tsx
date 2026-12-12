@@ -5,6 +5,7 @@ import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekd
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { redeemLoyalty, removeSale, setAppointmentStatus } from "./actions";
 import { loyaltyFor } from "@/lib/loyalty";
+import { activePackagesFor, remainingLabel } from "@/lib/packages";
 import { siteUrl } from "@/lib/site";
 import { reviewRequestText } from "@/lib/reviews";
 import { SellButton, type SaleProduct } from "@/components/SellButton";
@@ -119,6 +120,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       ])
     : [{ data: [] }, ""];
   const ratingOf = (id: string) => ((reviewRows ?? []) as { appointment_id: string; rating: number }[]).find((r) => r.appointment_id === id)?.rating;
+  const packages = await activePackagesFor(supabase, business.packages_enabled, (appts ?? []).map((a) => a.customer_id));
+  const pkgOf = (cid: string | null) => (cid ? packages.get(cid)?.[0] : undefined);
   const loyalty = await loyaltyFor(supabase, business.loyalty_enabled, (appts ?? []).map((a) => a.customer_id));
   const goal = business.loyalty_goal ?? 10;
   const itemsOf = (id: string) => ((saleItems ?? []) as SaleItem[]).filter((i) => i.appointment_id === id);
@@ -248,6 +251,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Selos do cartão fidelidade">⭐ {loyalty.get(a.customer_id)?.stamps ?? 0}/{goal}</span>
                         )
                       )}
+                      {pkgOf(a.customer_id) && a.status !== "cancelled" && (
+                        <Link href={`/painel/clientes/${a.customer_id}`} className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">
+                          📦 {pkgOf(a.customer_id)!.name} · {remainingLabel(pkgOf(a.customer_id)!)}
+                        </Link>
+                      )}
                       {a.recurring_id && (
                         <Link href="/painel/fixos" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">🔁 Fixo</Link>
                       )}
@@ -327,8 +335,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       )}
                       {a.status === "confirmed" && (
                         <>
-                          {business.ask_payment ? (
-                            <DoneButton id={a.id} priceCents={a.price_cents} />
+                          {business.ask_payment || pkgOf(a.customer_id) ? (
+                            <DoneButton id={a.id} priceCents={a.price_cents} packageLabel={pkgOf(a.customer_id) ? `${pkgOf(a.customer_id)!.name} (${remainingLabel(pkgOf(a.customer_id)!)})` : undefined} />
                           ) : (
                             <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
                           )}

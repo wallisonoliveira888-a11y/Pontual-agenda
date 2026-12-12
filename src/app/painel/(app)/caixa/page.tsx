@@ -71,12 +71,24 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
     .sort((a, b) => b.value - a.value);
 
   const done = doneRows;
+  // Pacotes e planos vendidos no período (entram no faturamento no dia da venda)
+  const { data: pkgSales } = business.packages_enabled
+    ? await supabase.from("customer_packages").select("id, name, price_cents, payment_method, created_at, customers(name)")
+        .eq("business_id", business.id)
+        .gte("created_at", localToDate(from, "00:00", tz).toISOString())
+        .lt("created_at", localToDate(to, "00:00", tz).toISOString())
+        .order("created_at")
+        .returns<{ id: string; name: string; price_cents: number; payment_method: string | null; created_at: string; customers: { name: string } | null }[]>()
+    : { data: [] };
+  const sales = pkgSales ?? [];
+  const packagesTotal = sales.reduce((t, s) => t + s.price_cents, 0);
   const noShows = (data ?? []).filter((a) => a.status === "no_show").length;
-  const total = done.reduce((t, a) => t + revenueOf(a), 0);
-  const byMethod = [...PAYMENT_METHODS.map((m) => m.value), null].map((m) => ({
+  const total = done.reduce((t, a) => t + revenueOf(a), 0) + packagesTotal;
+  const byMethod = [...PAYMENT_METHODS.map((m) => m.value), "pacote", null].map((m) => ({
     label: paymentLabel(m),
-    value: done.filter((a) => (a.payment_method ?? null) === m).reduce((t, a) => t + revenueOf(a), 0),
-    count: done.filter((a) => (a.payment_method ?? null) === m).length,
+    value: done.filter((a) => (a.payment_method ?? null) === m).reduce((t, a) => t + revenueOf(a), 0)
+      + sales.filter((s) => (s.payment_method ?? null) === m).reduce((t, s) => t + s.price_cents, 0),
+    count: done.filter((a) => (a.payment_method ?? null) === m).length + sales.filter((s) => (s.payment_method ?? null) === m).length,
   })).filter((x) => x.count > 0);
   const byProf = (profs ?? []).map((p) => ({
     name: p.name,
@@ -86,7 +98,8 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
   })).filter((x) => x.count > 0);
   // Quanto do faturado veio de produtos (o que foi cobrado a menos sai dos serviços)
   const productsTotal = done.reduce((t, a) => t + Math.min(a.products_cents ?? 0, revenueOf(a)), 0);
-  const cash = done.filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0);
+  const cash = done.filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0)
+    + sales.filter((s) => s.payment_method === "dinheiro").reduce((t, s) => t + s.price_cents, 0);
   const q = (d: string, p = period) => `/painel/caixa?d=${d}&p=${p}`;
 
   return (
@@ -110,12 +123,26 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="card p-3"><p className="text-xl font-bold text-emerald-700">{formatMoney(total) || "R$ 0,00"}</p><p className="hint">faturado</p></div>
         <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length}</p><p className="hint">atendimentos</p></div>
-        <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length ? formatMoney(Math.round(total / done.length)) : "-"}</p><p className="hint">média por cliente</p></div>
+        <div className="card p-3"><p className="text-xl font-bold text-navy">{done.length ? formatMoney(Math.round((total - packagesTotal) / done.length)) : "-"}</p><p className="hint">média por cliente</p></div>
         <div className="card p-3"><p className="text-xl font-bold text-red-600">{noShows}</p><p className="hint">faltas</p></div>
       </div>
+      {packagesTotal > 0 && (
+        <section className="card">
+          <h2 className="mb-2 font-semibold text-navy">Pacotes e planos vendidos</h2>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {sales.map((s) => (
+              <li key={s.id} className="flex justify-between gap-3 py-1.5">
+                <span>{period !== "dia" && <span className="text-slate-400">{dayLabel(dateKey(new Date(s.created_at), tz))} · </span>}{s.customers?.name} <span className="text-slate-500">({s.name})</span></span>
+                <span className="text-right"><b>{formatMoney(s.price_cents)}</b><br /><span className="text-xs text-slate-400">{paymentLabel(s.payment_method)}</span></span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint mt-1">Já somados no faturado. Atendimentos usados do pacote aparecem como R$ 0.</p>
+        </section>
+      )}
       {salesOn && productsTotal > 0 && (
         <p className="-mt-2 text-sm text-slate-600">
-          Serviços <b>{formatMoney(total - productsTotal) || "R$ 0,00"}</b> · Produtos vendidos <b>{formatMoney(productsTotal)}</b>
+          Serviços <b>{formatMoney(total - productsTotal - packagesTotal) || "R$ 0,00"}</b> · Produtos vendidos <b>{formatMoney(productsTotal)}</b>
         </p>
       )}
 

@@ -112,6 +112,12 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
           <input type="checkbox" name="expenses_enabled" defaultChecked={b.expenses_enabled} className="mt-1 h-4 w-4 accent-coral" />
           <span className="text-sm"><span className="font-semibold">Despesas e lucro</span><br /><span className="text-slate-500">Lança aluguel, contas e compras, e o Caixa mostra quanto sobrou. Desligado: o Caixa mostra só o faturamento.</span></span>
         </label>
+        {b.packages_enabled !== undefined && (
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="packages_enabled" defaultChecked={b.packages_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Pacotes e planos mensais</span><br /><span className="text-slate-500">Venda pacotes (ex.: 4 cortes pagos antes) e planos por mês. Ao concluir, escolha &quot;Pacote&quot; e o atendimento é descontado sozinho. A venda entra no Caixa no dia em que foi paga.</span></span>
+          </label>
+        )}
         {b.commissions_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="commissions_enabled" defaultChecked={b.commissions_enabled} className="mt-1 h-4 w-4 accent-coral" />
