@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addEntry, adjustStock, saveProduct, setMaterial, type StockState } from "./actions";
 import { UNITS, costInputValue, unitShort, type Product } from "@/lib/stock";
+import { moneyInputValue } from "@/lib/format";
 
 function Feedback({ state, ok = "Salvo ✓" }: { state: StockState; ok?: string }) {
   if (state?.error) return <span className="text-sm text-red-600">{state.error}</span>;
@@ -10,7 +11,7 @@ function Feedback({ state, ok = "Salvo ✓" }: { state: StockState; ok?: string 
   return null;
 }
 
-export function ProductForm({ product }: { product?: Product }) {
+export function ProductForm({ product, sales }: { product?: Product; sales?: boolean }) {
   const [state, action, pending] = useActionState(saveProduct, undefined);
   const [unit, setUnit] = useState<string>(product?.unit ?? "un");
   const ref = useRef<HTMLFormElement>(null);
@@ -57,6 +58,18 @@ export function ProductForm({ product }: { product?: Product }) {
           <input name="min_qty" inputMode="decimal" defaultValue={product ? String(Number(product.min_qty)).replace(".", ",") : ""} className="input" placeholder="Ex.: 2" />
         </div>
       </div>
+      {sales && (
+        <div className="flex flex-wrap items-end gap-3 rounded-xl bg-paper p-3">
+          <label className="flex items-center gap-2 pb-2.5 text-sm font-medium">
+            <input type="checkbox" name="for_sale" defaultChecked={product?.for_sale ?? false} className="h-4 w-4 accent-coral" /> Vendo para clientes
+          </label>
+          <div>
+            <label className="label">Preço de venda (R$)</label>
+            <input name="sale_price" inputMode="decimal" defaultValue={moneyInputValue(product?.sale_price_cents ?? null)} className="input w-32" placeholder="Ex.: 45,00" />
+          </div>
+          <input type="hidden" name="sales_fields" value="1" />
+        </div>
+      )}
       {!product && <p className="hint">Dica: produto em frasco (shampoo, óleo) é melhor contar em ml; assim a ficha de consumo desconta só o que cada serviço usa.</p>}
       <div className="flex items-center gap-3">
         <button className="btn-dark" disabled={pending}>{product ? "Salvar" : "Cadastrar"}</button>

@@ -60,3 +60,36 @@ export async function concludeAppointment(formData: FormData) {
   revalidatePath("/painel");
   revalidatePath("/painel/caixa");
 }
+
+/** Vende um produto junto ao atendimento (soma no valor e tira do estoque). */
+export async function addSale(_: { error?: string; ok?: number } | undefined, formData: FormData) {
+  const { supabase, business } = await requireBusiness();
+  const appointmentId = String(formData.get("appointment_id"));
+  const productId = String(formData.get("product_id") ?? "");
+  const qty = Number.parseInt(String(formData.get("qty") ?? "1"), 10);
+  if (!productId) return { error: "Escolha o produto." };
+  if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { error: "Quantidade inválida." };
+  const [{ data: appt }, { data: product }] = await Promise.all([
+    supabase.from("appointments").select("id, status").eq("id", appointmentId).eq("business_id", business.id).maybeSingle(),
+    supabase.from("products").select("id, name, sale_price_cents").eq("id", productId).eq("business_id", business.id).eq("for_sale", true).maybeSingle(),
+  ]);
+  if (!appt || !["confirmed", "done"].includes(appt.status)) return { error: "Atendimento não encontrado." };
+  if (!product || product.sale_price_cents === null) return { error: "Produto indisponível." };
+  const { error } = await supabase.from("appointment_products").insert({
+    business_id: business.id, appointment_id: appt.id, product_id: product.id, name: product.name,
+    qty, unit_price_cents: product.sale_price_cents,
+  });
+  if (error) return { error: "Não foi possível registrar a venda." };
+  revalidatePath("/painel");
+  revalidatePath("/painel/caixa");
+  revalidatePath("/painel/estoque");
+  return { ok: Date.now() };
+}
+
+export async function removeSale(formData: FormData) {
+  const { supabase, business } = await requireBusiness();
+  await supabase.from("appointment_products").delete().eq("id", String(formData.get("id"))).eq("business_id", business.id);
+  revalidatePath("/painel");
+  revalidatePath("/painel/caixa");
+  revalidatePath("/painel/estoque");
+}

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekdayName } from "@/lib/time";
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
-import { setAppointmentStatus } from "./actions";
+import { removeSale, setAppointmentStatus } from "./actions";
+import { SellButton, type SaleProduct } from "@/components/SellButton";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
 import { paymentLabel, revenueOf } from "@/lib/cash";
@@ -27,6 +28,8 @@ type Appt = {
   customer_id: string | null;
   customers: { name: string; phone: string } | null;
 };
+
+type SaleItem = { id: string; appointment_id: string; name: string; qty: number; unit_price_cents: number };
 
 const STATUS: Record<Appt["status"], { label: string; cls: string }> = {
   pending: { label: "Aguardando sua confirmação", cls: "bg-amber-100 text-amber-800" },
@@ -91,6 +94,19 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
           .eq("business_id", business.id).in("status", ["pending", "confirmed"])
           .lt("starts_at", todayStart).limit(1000),
   ]);
+  // Venda de produtos: itens vendidos nos atendimentos do dia e produtos à venda
+  const salesOn = business.sales_enabled === true;
+  const dayIds = (appts ?? []).map((a) => a.id);
+  const [{ data: saleItems }, { data: saleProducts }] = salesOn
+    ? await Promise.all([
+        dayIds.length
+          ? supabase.from("appointment_products").select("id, appointment_id, name, qty, unit_price_cents").in("appointment_id", dayIds).order("created_at")
+          : Promise.resolve({ data: [] as SaleItem[] }),
+        supabase.from("products").select("id, name, sale_price_cents, stock_qty").eq("business_id", business.id)
+          .eq("active", true).eq("for_sale", true).not("sale_price_cents", "is", null).order("name").returns<SaleProduct[]>(),
+      ])
+    : [{ data: [] as SaleItem[] }, { data: [] as SaleProduct[] }];
+  const itemsOf = (id: string) => ((saleItems ?? []) as SaleItem[]).filter((i) => i.appointment_id === id);
   const pendingDays = [...new Set((unfinished ?? []).map((a) => dateKey(new Date(a.starts_at), tz)))].sort();
 
   const profs = professionals ?? [];
@@ -243,6 +259,21 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                         )}
                       </p>
                     )}
+                    {itemsOf(a.id).length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
+                        {itemsOf(a.id).map((i) => (
+                          <li key={i.id} className="flex items-center gap-2">
+                            <span>🛍 {i.name}{i.qty > 1 && <> × {i.qty}</>} · {formatMoney(i.qty * i.unit_price_cents)}</span>
+                            {(a.status === "confirmed" || a.status === "done") && (
+                              <form action={removeSale}>
+                                <input type="hidden" name="id" value={i.id} />
+                                <button className="text-xs text-slate-400 hover:text-red-600" aria-label={`Tirar ${i.name}`}>tirar</button>
+                              </form>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {a.notes && <p className="mt-1 text-sm italic text-slate-500">“{a.notes}”</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {a.status === "pending" && (
@@ -276,6 +307,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                             </Link>
                           )}
                         </>
+                      )}
+                      {salesOn && (saleProducts ?? []).length > 0 && (a.status === "confirmed" || a.status === "done") && (
+                        <SellButton appointmentId={a.id} products={saleProducts ?? []} />
                       )}
                       {(a.status === "done" || a.status === "no_show" || a.status === "cancelled") && (
                         <StatusButton id={a.id} status="confirmed" label="Desfazer" className="btn-ghost" />

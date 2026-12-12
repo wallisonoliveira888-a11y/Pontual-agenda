@@ -124,6 +124,12 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
             <span className="text-sm"><span className="font-semibold">Estoque e ficha de consumo</span><br /><span className="text-slate-500">Cadastre produtos e quanto cada serviço gasta. Ao concluir o atendimento, o material sai sozinho do estoque, o custo entra no lucro e você é avisado quando estiver acabando.</span></span>
           </label>
         )}
+        {b.sales_enabled !== undefined && (
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="sales_enabled" defaultChecked={b.sales_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Venda de produtos</span><br /><span className="text-slate-500">Venda pomada, shampoo etc. junto com o atendimento, direto na agenda. O valor soma na conta do cliente, sai do estoque e aparece separado no Caixa.</span></span>
+          </label>
+        )}
         <div>
           <label className="label">Dias que ficaram sem finalizar</label>
           <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">

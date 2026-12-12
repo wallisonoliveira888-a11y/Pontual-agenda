@@ -28,11 +28,11 @@ export default async function Page() {
           {business.commissions_enabled && <p className="mt-1 text-sm text-slate-500">Comissão: porcentagem do valor de cada atendimento concluído. Veja quanto cada um tem a receber em <Link href="/painel/comissoes" className="font-semibold text-coral">Comissões</Link>.</p>}
         </div>
         {profs.map((p) => (
-          <ProfessionalForm key={p.id} professional={p} canDelete={profs.length > 1} showCommission={business.commissions_enabled} />
+          <ProfessionalForm key={p.id} professional={p} canDelete={profs.length > 1} showCommission={business.commissions_enabled} showProductCommission={business.sales_enabled} />
         ))}
         <details className="card">
           <summary className="cursor-pointer font-semibold text-coral">+ Adicionar profissional</summary>
-          <div className="mt-3"><ProfessionalForm showCommission={business.commissions_enabled} /></div>
+          <div className="mt-3"><ProfessionalForm showCommission={business.commissions_enabled} showProductCommission={business.sales_enabled} /></div>
         </details>
       </section>
 
