@@ -1,5 +1,6 @@
 "use client";
 
+import { stampDots } from "@/lib/loyalty";
 import { useState, useTransition } from "react";
 import { bookAppointment, publicSlots, type BookResult } from "./actions";
 import type { Combo, Service } from "@/lib/types";
@@ -124,6 +125,17 @@ export function BookingFlow(props: {
           <p>{result.services}{result.priceCents !== null && <> · {formatMoney(result.priceCents)}</>}</p>
           <p className="text-slate-500">com {result.professional}</p>
         </div>
+        {result.loyalty && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold">Cartão fidelidade</p>
+            <p className="mt-1 text-lg tracking-widest">{stampDots(result.loyalty.stamps, result.loyalty.goal)}</p>
+            <p>
+              {result.loyalty.stamps >= result.loyalty.goal
+                ? <>Você completou o cartão e ganhou: <b>{result.loyalty.reward}</b>! Avise no atendimento.</>
+                : <>Você tem {result.loyalty.stamps} de {result.loyalty.goal} selos. Ao completar, ganha: <b>{result.loyalty.reward}</b>.</>}
+            </p>
+          </div>
+        )}
         <div className="flex flex-col gap-2">
           <a
             className="btn-ghost" target="_blank"

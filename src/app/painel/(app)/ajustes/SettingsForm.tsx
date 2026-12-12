@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveSettings } from "./actions";
 import type { Business } from "@/lib/types";
-import { formatPhone } from "@/lib/format";
+import { formatPhone, moneyInputValue } from "@/lib/format";
 import { ConfirmMessage, type AutoInfo } from "./ConfirmMessage";
 
 const MIN_ADVANCE = [
@@ -139,6 +139,34 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
           </select>
         </div>
       </section>
+
+      {b.loyalty_enabled !== undefined && (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Programa de fidelidade</h2>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="loyalty_enabled" defaultChecked={b.loyalty_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Cartão de selos</span><br /><span className="text-slate-500">Cada atendimento concluído vale um selo. Completou o cartão, ganha o prêmio. A agenda avisa quando o cliente tem prêmio e ele vê os selos ao agendar pelo link.</span></span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="label">Selos para ganhar</label>
+              <select name="loyalty_goal" defaultValue={b.loyalty_goal ?? 10} className="input">
+                {[5, 6, 8, 10, 12, 15, 20].map((v) => <option key={v} value={v}>{v} atendimentos</option>)}
+                {![5, 6, 8, 10, 12, 15, 20].includes(b.loyalty_goal ?? 10) && <option value={b.loyalty_goal}>{b.loyalty_goal} atendimentos</option>}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Prêmio</label>
+              <input name="loyalty_reward" maxLength={80} defaultValue={b.loyalty_reward ?? "Um corte grátis"} className="input" placeholder="Ex.: Um corte grátis" />
+            </div>
+            <div>
+              <label className="label">Valor mínimo para ganhar selo</label>
+              <input name="loyalty_min" inputMode="decimal" defaultValue={b.loyalty_min_cents ? moneyInputValue(b.loyalty_min_cents) : ""} className="input" placeholder="Qualquer valor" />
+            </div>
+          </div>
+          <p className="hint">Atendimentos de graça (como o próprio prêmio) não contam selo. Os selos contam a partir do dia em que você ligou o programa.</p>
+        </section>
+      )}
 
       <div className="flex items-center gap-3 pb-6">
         <button className="btn-primary px-6" disabled={pending}>{pending ? "Salvando..." : "Salvar ajustes"}</button>

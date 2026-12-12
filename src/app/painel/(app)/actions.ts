@@ -93,3 +93,27 @@ export async function removeSale(formData: FormData) {
   revalidatePath("/painel/caixa");
   revalidatePath("/painel/estoque");
 }
+
+/** Usa o prêmio da fidelidade (desconta os selos de um cartão). */
+export async function redeemLoyalty(formData: FormData) {
+  const { supabase, business } = await requireBusiness();
+  if (!business.loyalty_enabled) return;
+  const customerId = String(formData.get("customer_id"));
+  const appointmentId = String(formData.get("appointment_id") ?? "") || null;
+  const { data } = await supabase.rpc("loyalty_status", { p_customer_ids: [customerId] });
+  const st = (data ?? [])[0] as { stamps: number } | undefined;
+  if (!st || st.stamps < (business.loyalty_goal ?? 10)) return;
+  await supabase.from("loyalty_redemptions").insert({
+    business_id: business.id, customer_id: customerId, appointment_id: appointmentId, reward: business.loyalty_reward ?? "Prêmio",
+  });
+  revalidatePath("/painel");
+  revalidatePath(`/painel/clientes/${customerId}`);
+}
+
+export async function undoRedeem(formData: FormData) {
+  const { supabase, business } = await requireBusiness();
+  const id = String(formData.get("id"));
+  const { data } = await supabase.from("loyalty_redemptions").delete().eq("id", id).eq("business_id", business.id).select("customer_id").maybeSingle();
+  revalidatePath("/painel");
+  if (data) revalidatePath(`/painel/clientes/${data.customer_id}`);
+}

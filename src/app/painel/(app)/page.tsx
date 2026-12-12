@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekdayName } from "@/lib/time";
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
-import { removeSale, setAppointmentStatus } from "./actions";
+import { redeemLoyalty, removeSale, setAppointmentStatus } from "./actions";
+import { loyaltyFor } from "@/lib/loyalty";
 import { SellButton, type SaleProduct } from "@/components/SellButton";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
@@ -106,6 +107,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
           .eq("active", true).eq("for_sale", true).not("sale_price_cents", "is", null).order("name").returns<SaleProduct[]>(),
       ])
     : [{ data: [] as SaleItem[] }, { data: [] as SaleProduct[] }];
+  const loyalty = await loyaltyFor(supabase, business.loyalty_enabled, (appts ?? []).map((a) => a.customer_id));
+  const goal = business.loyalty_goal ?? 10;
   const itemsOf = (id: string) => ((saleItems ?? []) as SaleItem[]).filter((i) => i.appointment_id === id);
   const pendingDays = [...new Set((unfinished ?? []).map((a) => dateKey(new Date(a.starts_at), tz)))].sort();
 
@@ -226,6 +229,13 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                         <p className="font-semibold">Cliente</p>
                       )}
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
+                      {a.customer_id && loyalty.has(a.customer_id) && a.status !== "cancelled" && (
+                        (loyalty.get(a.customer_id)?.stamps ?? 0) >= goal ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">🎁 Tem prêmio</span>
+                        ) : (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Selos do cartão fidelidade">⭐ {loyalty.get(a.customer_id)?.stamps ?? 0}/{goal}</span>
+                        )
+                      )}
                       {a.recurring_id && (
                         <Link href="/painel/fixos" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">🔁 Fixo</Link>
                       )}
@@ -273,6 +283,14 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {a.customer_id && (loyalty.get(a.customer_id)?.stamps ?? 0) >= goal && (a.status === "confirmed" || a.status === "done") && (
+                      <form action={redeemLoyalty} className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        <input type="hidden" name="customer_id" value={a.customer_id} />
+                        <input type="hidden" name="appointment_id" value={a.id} />
+                        <span>Completou o cartão: <b>{business.loyalty_reward}</b></span>
+                        <button className="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-600">Usar prêmio agora</button>
+                      </form>
                     )}
                     {a.notes && <p className="mt-1 text-sm italic text-slate-500">“{a.notes}”</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
