@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createOwnerAppointment, ownerSlots, searchCustomers, type Booked, type CustomerHit } from "./actions";
-import { getContactsManager, isIOS, normalizeContactPhone, pickBestPhone } from "@/lib/contacts";
-import { parseVCards, type SavedContact } from "@/lib/vcard";
-import { clearContacts, saveContacts, savedContactsCount, searchSavedContacts, subscribeContacts } from "@/lib/savedContacts";
+import { getContactsManager, normalizeContactPhone, pickBestPhone } from "@/lib/contacts";
+import type { SavedContact } from "@/lib/vcard";
+import { savedContactsCount, searchSavedContacts, subscribeContacts } from "@/lib/savedContacts";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
 import { formatDuration, formatMoney, formatPhone, whatsappLink } from "@/lib/format";
@@ -39,12 +39,9 @@ export function NewAppointmentForm(props: {
   // Busca nos clientes já atendidos + lista de contatos do celular
   const [hits, setHits] = useState<CustomerHit[]>([]);
   const hasPicker = useSyncExternalStore(noSubscribe, () => getContactsManager() !== null, () => false);
-  const ios = useSyncExternalStore(noSubscribe, isIOS, () => false);
   const [pickError, setPickError] = useState("");
   const [local, setLocal] = useState<SavedContact[]>([]);
   const savedCount = useSyncExternalStore(subscribeContacts, savedContactsCount, () => 0);
-  const [importMsg, setImportMsg] = useState("");
-  const [showHelp, setShowHelp] = useState(false);
   const searchSeq = useRef(0);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -78,23 +75,6 @@ export function NewAppointmentForm(props: {
       if (!phone) setPickError("Esse contato não tem telefone salvo. Digite o WhatsApp, se quiser.");
     } catch {
       setPickError("Não deu para abrir os contatos. Verifique se o navegador tem permissão.");
-    }
-  }
-
-  async function importFile(file: File | undefined) {
-    if (!file) return;
-    setImportMsg("");
-    try {
-      const list = parseVCards(await file.text());
-      if (list.length === 0) {
-        setImportMsg("Não achei contatos com telefone nesse arquivo. Confira se é o arquivo .vcf exportado dos Contatos.");
-        return;
-      }
-      saveContacts(list);
-      setShowHelp(false);
-      setImportMsg(`Pronto! ${list.length} contatos importados. Agora é só digitar o nome.`);
-    } catch {
-      setImportMsg("Não consegui ler esse arquivo. Tente exportar de novo.");
     }
   }
 
@@ -175,44 +155,13 @@ export function NewAppointmentForm(props: {
           </div>
         )}
         {pickError && <p className="text-sm text-red-700">{pickError}</p>}
-        {!hasPicker && (
-          <div className="rounded-lg bg-paper px-3 py-2 text-xs text-slate-600">
-            {savedCount > 0 ? (
-              <p>
-                📇 {savedCount} contatos do celular salvos neste aparelho. Digite o nome que eles aparecem.{" "}
-                <label className="cursor-pointer font-semibold text-navy underline">
-                  Atualizar<input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-                </label>
-                {" · "}
-                <button type="button" className="font-semibold text-navy underline" onClick={() => { clearContacts(); setLocal([]); setImportMsg(""); }}>Remover</button>
-              </p>
-            ) : (
-              <p>
-                Quer que os contatos do celular apareçam enquanto digita?{" "}
-                <button type="button" className="font-semibold text-navy underline" onClick={() => setShowHelp(!showHelp)}>Importar contatos</button>
-              </p>
-            )}
-            {showHelp && savedCount === 0 && (
-              <div className="mt-2 space-y-2">
-                {ios ? (
-                  <ol className="list-decimal space-y-0.5 pl-4">
-                    <li>Abra o app <b>Contatos</b> do iPhone e toque em <b>Listas</b> (canto de cima, à esquerda).</li>
-                    <li>Segure o dedo em <b>Todos os Contatos</b> e toque em <b>Exportar</b>, depois em <b>OK</b>.</li>
-                    <li>Escolha <b>Salvar em Arquivos</b> e salve.</li>
-                    <li>Volte aqui e toque no botão abaixo para escolher esse arquivo.</li>
-                  </ol>
-                ) : (
-                  <p>Exporte os contatos do celular ou do Google Contatos como arquivo <b>.vcf</b> (vCard) e escolha o arquivo abaixo.</p>
-                )}
-                <label className="inline-block cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:border-navy">
-                  Escolher arquivo de contatos
-                  <input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-                </label>
-                <p className="text-slate-500">Os contatos ficam guardados só neste aparelho, não vão para o sistema. Só vira cliente quem você agendar.</p>
-              </div>
-            )}
-            {importMsg && <p className="mt-1 font-medium text-navy">{importMsg}</p>}
-          </div>
+        {savedCount > 0 ? (
+          <p className="text-xs text-slate-500">📇 {savedCount} contatos do celular importados. Digite o nome que eles aparecem.</p>
+        ) : !hasPicker && (
+          <p className="text-xs text-slate-500">
+            Quer que os contatos do celular apareçam aqui enquanto digita?{" "}
+            <Link href="/painel/clientes#importar" className="font-semibold text-navy underline">Importe em Clientes</Link>
+          </p>
         )}
       </section>
 
