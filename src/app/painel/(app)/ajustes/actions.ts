@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT } from "@/lib/messages";
+import { parseMoney } from "@/lib/format";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
 
@@ -46,6 +47,20 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   if (business.commissions_enabled !== undefined) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
   if (business.stock_enabled !== undefined) modules.stock_enabled = formData.get("stock_enabled") === "on";
   if (business.sales_enabled !== undefined) modules.sales_enabled = formData.get("sales_enabled") === "on";
+  if (business.loyalty_enabled !== undefined) {
+    const on = formData.get("loyalty_enabled") === "on";
+    const goal = int(formData.get("loyalty_goal"));
+    const reward = String(formData.get("loyalty_reward") ?? "").trim().slice(0, 80);
+    const min = parseMoney(formData.get("loyalty_min"));
+    if (on && !reward) return { error: "Escreva o prêmio da fidelidade." };
+    if (!Number.isInteger(goal) || goal < 2 || goal > 50) return { error: "Escolha quantos selos para ganhar." };
+    if (Number.isNaN(min)) return { error: "Confira o valor mínimo da fidelidade." };
+    modules.loyalty_enabled = on;
+    modules.loyalty_goal = goal;
+    if (reward) modules.loyalty_reward = reward;
+    modules.loyalty_min_cents = min ?? 0;
+    if (on && !business.loyalty_since) modules.loyalty_since = new Date().toISOString();
+  }
   const { error } = await supabase.from("businesses").update({ ...payload, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");

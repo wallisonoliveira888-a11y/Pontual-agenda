@@ -6,6 +6,7 @@ import { addDays, dateKey, localToDate } from "@/lib/time";
 import { businessIsActive } from "@/lib/active";
 import { after } from "next/server";
 import { sendConfirmation } from "@/lib/whatsapp";
+import type { PublicLoyalty } from "@/lib/loyalty";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
   const { supabase, business } = await getBusinessBySlug(slug);
@@ -28,7 +29,7 @@ export async function publicSlots(slug: string, date: string, serviceIds: string
 }
 
 export type BookResult =
-  | { ok: true; status: string; professional: string; startsAt: string; endsAt: string; services: string; priceCents: number | null }
+  | { ok: true; status: string; professional: string; startsAt: string; endsAt: string; services: string; priceCents: number | null; loyalty: PublicLoyalty | null }
   | { ok: false; error: string };
 
 export async function bookAppointment(input: {
@@ -70,8 +71,13 @@ export async function bookAppointment(input: {
       professional: data.professional,
     }));
   }
+  // Cartão fidelidade do cliente (se o estabelecimento usa)
+  const loyalty = business.loyalty_enabled
+    ? ((await supabase.rpc("public_loyalty", { p_slug: business.slug, p_phone: input.phone })).data as PublicLoyalty | null)
+    : null;
   return {
     ok: true,
+    loyalty,
     status: data.status,
     professional: data.professional,
     startsAt: data.starts_at,

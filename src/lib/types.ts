@@ -36,6 +36,12 @@ export type Business = {
   stock_enabled?: boolean;
   // Venda de produtos (migração 012)
   sales_enabled?: boolean;
+  // Programa de fidelidade (migração 013)
+  loyalty_enabled?: boolean;
+  loyalty_goal?: number;
+  loyalty_reward?: string;
+  loyalty_min_cents?: number;
+  loyalty_since?: string | null;
 };
 
 export type Professional = {

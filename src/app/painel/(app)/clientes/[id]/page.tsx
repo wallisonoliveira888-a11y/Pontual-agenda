@@ -6,6 +6,8 @@ import { dateKey, dayLabel, daysSince, sinceLabel, timeLabel, weekdayName } from
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { paymentLabel, revenueOf } from "@/lib/cash";
 import { CustomerForm } from "./CustomerForm";
+import { loyaltyFor, stampDots } from "@/lib/loyalty";
+import { redeemLoyalty, undoRedeem } from "../../actions";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 
@@ -29,6 +31,15 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
     supabase.from("professionals").select("id, name").eq("business_id", business.id),
   ]);
   if (!c) notFound();
+  const loyaltyOn = business.loyalty_enabled === true;
+  const [loyalty, { data: redemptions }] = loyaltyOn
+    ? await Promise.all([
+        loyaltyFor(supabase, true, [c.id]),
+        supabase.from("loyalty_redemptions").select("id, reward, created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(20),
+      ])
+    : [new Map(), { data: [] as { id: string; reward: string; created_at: string }[] }];
+  const stamps = loyalty.get(c.id)?.stamps ?? 0;
+  const goal = business.loyalty_goal ?? 10;
 
   const list = appts ?? [];
   const done = list.filter((a) => a.status === "done");
@@ -70,6 +81,38 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
           {favorite && <>Costuma fazer <b>{favorite}</b>. </>}
           {avgGap && <>Volta em média a cada <b>{avgGap} dias</b>.</>}
         </p>
+      )}
+
+      {loyaltyOn && (
+        <section className="card space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-navy">Cartão fidelidade</h2>
+            <span className="text-sm text-slate-500">{Math.min(stamps, goal)} de {goal} selos</span>
+          </div>
+          <p className="text-xl tracking-widest text-coral">{stampDots(stamps, goal)}</p>
+          {stamps >= goal ? (
+            <form action={redeemLoyalty} className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <input type="hidden" name="customer_id" value={c.id} />
+              <span>🎁 Ganhou: <b>{business.loyalty_reward}</b>{stamps >= goal * 2 && <> ({Math.floor(stamps / goal)} prêmios)</>}</span>
+              <button className="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-600">Usar prêmio</button>
+            </form>
+          ) : (
+            <p className="text-sm text-slate-500">Faltam {goal - stamps} para ganhar: {business.loyalty_reward}</p>
+          )}
+          {(redemptions ?? []).length > 0 && (
+            <ul className="space-y-1 border-t border-slate-100 pt-2 text-sm">
+              {(redemptions ?? []).map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2">
+                  <span>🎁 {r.reward} <span className="text-slate-400">· usado em {dayLabel(dateKey(new Date(r.created_at), tz))}</span></span>
+                  <form action={undoRedeem}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <button className="text-xs text-slate-400 hover:text-red-600">desfazer</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {upcoming.length > 0 && (
