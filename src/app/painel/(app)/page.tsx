@@ -55,7 +55,7 @@ function StatusButton({ id, status, label, className }: { id: string; status: st
 }
 
 export default async function AgendaPage({ searchParams }: PageProps<"/painel">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
   const sp = await searchParams;
   const tz = business.timezone;
   const today = dateKey(new Date(), tz);
@@ -150,7 +150,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   if (business.pending_days_mode === "lock" && pendingDays.length > 0) {
     return <div className="space-y-4">{pendingBanner}<p className="text-sm text-slate-500">A agenda volta a aparecer depois de finalizar os dias pendentes. Você pode mudar isso em Ajustes.</p></div>;
   }
-  const canFinalize = day <= today && list.some((a) => (a.status === "confirmed" || a.status === "pending") && new Date(a.starts_at) < new Date());
+  const canFinalize = modules.has("finance") && day <= today && list.some((a) => (a.status === "confirmed" || a.status === "pending") && new Date(a.starts_at) < new Date());
 
   return (
     <div className="space-y-5">

@@ -3,15 +3,15 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { signOut } from "@/app/(auth)/actions";
 import { PainelNav } from "@/components/PainelNav";
-import { accessOf, loadSubscription } from "@/lib/subscription";
+import { accessOf } from "@/lib/subscription";
 import { PlansScreen, freshSubscription } from "./assinatura/PlansScreen";
 import { acceptedCurrentTerms } from "@/lib/legal";
 import { AcceptTerms } from "./AcceptTerms";
 import { isAdminEmail } from "@/lib/admin";
 
 export default async function Layout({ children }: LayoutProps<"/painel">) {
-  const { supabase, user, business } = await requireBusiness();
-  let access = accessOf(await loadSubscription(supabase, business.id));
+  const { user, business, access: planAccess } = await requireBusiness();
+  let access = planAccess;
   // Antes de bloquear, confere no Mercado Pago se o pagamento já caiu
   if (access.state === "blocked") access = accessOf(await freshSubscription(business));
   const blocked = access.state === "blocked";

@@ -7,7 +7,8 @@ import { isAppointmentPayment } from "@/lib/cash";
 import { parseMoney } from "@/lib/format";
 
 export async function finalizeDay(_: { error?: string } | undefined, formData: FormData) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return { error: "Finalizar o dia faz parte do plano Profissional." };
   const ids = formData.getAll("id").map(String);
   if (!ids.length) return { error: "Nada para finalizar." };
 

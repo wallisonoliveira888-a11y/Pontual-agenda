@@ -9,7 +9,8 @@ import { revenueOf } from "@/lib/cash";
 export type CloseState = { error?: string } | undefined;
 
 export async function closeCash(_: CloseState, formData: FormData): Promise<CloseState> {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return { error: "O fechamento de caixa faz parte do plano Profissional." };
   const day = String(formData.get("day") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Dia inválido." };
   const opening = parseMoney(formData.get("opening")) ?? 0;
@@ -44,7 +45,8 @@ export async function closeCash(_: CloseState, formData: FormData): Promise<Clos
 }
 
 export async function reopenCash(formData: FormData) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return;
   await supabase.from("cash_closings").delete().eq("business_id", business.id).eq("day", String(formData.get("day")));
   revalidatePath("/painel/caixa");
 }

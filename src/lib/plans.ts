@@ -4,6 +4,22 @@
 export type PlanId = "basico" | "profissional" | "premium" | "rede";
 export type PeriodId = "mensal" | "trimestral" | "semestral" | "anual";
 
+/** Funções extras liberadas por plano (o resto do app vale para todos). */
+export type ModuleId = "finance" | "reviews" | "reports" | "commissions" | "sales" | "stock" | "packages" | "loyalty";
+
+export const MODULE_NAMES: Record<ModuleId, string> = {
+  finance: "Caixa, finalizar o dia e despesas/lucro",
+  reviews: "Avaliação do atendimento",
+  reports: "Relatórios",
+  commissions: "Comissão dos profissionais",
+  sales: "Venda de produtos",
+  stock: "Estoque e ficha de consumo",
+  packages: "Pacotes e planos mensais",
+  loyalty: "Programa de fidelidade",
+};
+
+export const ALL_MODULES = Object.keys(MODULE_NAMES) as ModuleId[];
+
 export type Plan = {
   id: PlanId;
   name: string;
@@ -12,6 +28,8 @@ export type Plan = {
   maxProfessionals: number | null;
   /** Mensagens de WhatsApp por mês (0 = sem WhatsApp) */
   whatsappMessages: number;
+  /** Funções extras incluídas */
+  modules: ModuleId[];
   features: string[];
   /** Plano sem compra pelo site: "fale conosco" */
   contactOnly?: boolean;
@@ -25,7 +43,8 @@ export const PLANS: Plan[] = [
     monthlyCents: 3900,
     maxProfessionals: 1,
     whatsappMessages: 0,
-    features: ["1 profissional", "Agenda e link de agendamento", "Caixa, despesas e ficha do cliente", "Sem lembretes por WhatsApp"],
+    modules: ["reviews"],
+    features: ["1 profissional", "Agenda e link de agendamento", "Cliente fixo e ficha do cliente", "Avaliação do atendimento", "Sem caixa, despesas e lucro", "Sem lembretes por WhatsApp"],
   },
   {
     id: "profissional",
@@ -33,7 +52,8 @@ export const PLANS: Plan[] = [
     monthlyCents: 8900,
     maxProfessionals: 3,
     whatsappMessages: 500,
-    features: ["Até 3 profissionais", "500 mensagens de WhatsApp por mês", "Tudo do Básico"],
+    modules: ["finance", "reviews", "reports", "commissions", "sales"],
+    features: ["Até 3 profissionais", "500 mensagens de WhatsApp por mês", "Caixa, finalizar o dia, despesas e lucro", "Comissões, relatórios e venda de produtos", "Tudo do Básico"],
   },
   {
     id: "premium",
@@ -41,7 +61,8 @@ export const PLANS: Plan[] = [
     monthlyCents: 9900,
     maxProfessionals: 5,
     whatsappMessages: 1000,
-    features: ["Até 5 profissionais", "1.000 mensagens de WhatsApp por mês", "Tudo do Profissional"],
+    modules: ALL_MODULES,
+    features: ["Até 5 profissionais", "1.000 mensagens de WhatsApp por mês", "Estoque, pacotes e planos, fidelidade", "Tudo do Profissional"],
     highlight: true,
   },
   {
@@ -50,6 +71,7 @@ export const PLANS: Plan[] = [
     monthlyCents: 19900,
     maxProfessionals: null,
     whatsappMessages: 3000,
+    modules: ALL_MODULES,
     features: ["Profissionais ilimitados", "Mais de uma unidade", "3.000 mensagens de WhatsApp por mês"],
     contactOnly: true,
   },
@@ -92,4 +114,9 @@ export function getPeriod(id: string | null | undefined): Period | undefined {
 export function priceFor(plan: Plan, period: Period): number {
   const full = plan.monthlyCents * period.paidMonths;
   return Math.round((full * (100 - period.discountPercent)) / 100);
+}
+
+/** Primeiro plano (o mais barato) que inclui a função. */
+export function planWith(module: ModuleId): Plan | undefined {
+  return PLANS.find((p) => !p.contactOnly && p.modules.includes(module));
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekdayName } from "@/lib/time";
 import { FinalizeForm, type FinalizeItem } from "./FinalizeForm";
 import { activePackagesFor, remainingLabel } from "@/lib/packages";
@@ -8,7 +9,8 @@ import { activePackagesFor, remainingLabel } from "@/lib/packages";
 export const metadata: Metadata = { title: "Finalizar o dia" };
 
 export default async function Page({ searchParams }: PageProps<"/painel/finalizar">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return <PlanLock module="finance" title="Finalizar o dia" />;
   const tz = business.timezone;
   const { d } = await searchParams;
   const today = dateKey(new Date(), tz);

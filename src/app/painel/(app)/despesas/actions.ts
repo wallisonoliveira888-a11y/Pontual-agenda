@@ -27,7 +27,8 @@ function refresh() {
 }
 
 export async function addExpense(_: ExpenseState, formData: FormData): Promise<ExpenseState> {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return { error: "Despesas fazem parte do plano Profissional." };
   const common = readCommon(formData);
   if ("error" in common) return { error: common.error };
   const fixed = formData.get("fixed") === "on";
@@ -49,14 +50,16 @@ export async function addExpense(_: ExpenseState, formData: FormData): Promise<E
 }
 
 export async function deleteExpense(formData: FormData) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return;
   await supabase.from("expenses").delete().eq("id", String(formData.get("id"))).eq("business_id", business.id);
   refresh();
 }
 
 /** Encerra uma despesa fixa: para de contar a partir de hoje (os meses anteriores continuam no histórico). */
 export async function endFixedExpense(formData: FormData) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return;
   await supabase
     .from("fixed_expenses")
     .update({ ends_on: dateKey(new Date(), business.timezone) })

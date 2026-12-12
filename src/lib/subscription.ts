@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GRACE_DAYS, TRIAL_MAX_PROFESSIONALS, getPlan } from "@/lib/plans";
+import { ALL_MODULES, GRACE_DAYS, TRIAL_MAX_PROFESSIONALS, getPlan, type ModuleId } from "@/lib/plans";
+import type { Business } from "@/lib/types";
 
 export type Subscription = {
   business_id: string;
@@ -53,4 +54,46 @@ export function professionalLimit(sub: Subscription | null, access: Access): num
   if (access.state === "trial" && !sub?.plan) return TRIAL_MAX_PROFESSIONALS;
   const plan = getPlan(sub?.plan);
   return plan ? plan.maxProfessionals : TRIAL_MAX_PROFESSIONALS;
+}
+
+/** Funções extras que o plano atual libera. Teste grátis e cortesia: todas. */
+export function allowedModules(sub: Subscription | null, access: Access): Set<ModuleId> {
+  if (access.state === "courtesy" || access.state === "trial") return new Set(ALL_MODULES);
+  const plan = getPlan(sub?.plan);
+  return new Set(plan ? plan.modules : ALL_MODULES);
+}
+
+const MODULE_COLUMN: Partial<Record<ModuleId, keyof Business>> = {
+  reviews: "reviews_enabled",
+  commissions: "commissions_enabled",
+  sales: "sales_enabled",
+  stock: "stock_enabled",
+  packages: "packages_enabled",
+  loyalty: "loyalty_enabled",
+};
+
+/**
+ * Desliga (só na tela) as funções que o plano não inclui. Nada é apagado no banco:
+ * se a pessoa voltar para um plano maior, tudo volta como estava.
+ */
+export function applyPlan<B extends Business>(business: B, allowed: Set<ModuleId>): B {
+  const out = { ...business } as Record<string, unknown>;
+  for (const [module, column] of Object.entries(MODULE_COLUMN)) {
+    if (!allowed.has(module as ModuleId) && out[column] !== undefined) out[column] = false;
+  }
+  if (!allowed.has("finance")) {
+    out.cash_closing_enabled = false;
+    out.expenses_enabled = false;
+    out.pending_days_mode = "off";
+  }
+  return out as B;
+}
+
+/** Funções que existem no banco mas estão fora do plano (para mostrar o cadeado em Ajustes). */
+export function lockedModules(business: Business, allowed: Set<ModuleId>): ModuleId[] {
+  return ALL_MODULES.filter((m) => {
+    if (allowed.has(m)) return false;
+    const column = MODULE_COLUMN[m];
+    return column ? business[column] !== undefined : true;
+  });
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { dateKey, dayLabel, localToDate, timeLabel, weekdayName } from "@/lib/time";
 import { periodRange, readPeriod } from "@/lib/period";
 import { formatMoney } from "@/lib/format";
@@ -19,7 +20,8 @@ type Row = {
   customers: { name: string } | null;
 };
 export default async function Page({ searchParams }: PageProps<"/painel/caixa">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("finance")) return <PlanLock module="finance" title="Caixa" />;
   const tz = business.timezone;
   const sp = await searchParams;
   const today = dateKey(new Date(), tz);
@@ -118,7 +120,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/caixa">)
         <Link href={q(prev)} className="btn-ghost px-3 py-2">‹ Anterior</Link>
         {day !== today && <Link href={q(today)} className="btn-ghost px-3 py-2">Hoje</Link>}
         {next <= today && <Link href={q(next)} className="btn-ghost px-3 py-2">Próximo ›</Link>}
-        <Link href={`/painel/relatorios?d=${day}&p=${period === "dia" ? "mes" : period}`} className="btn-ghost ml-auto px-3 py-2">📊 Relatórios</Link>
+        <Link href={`/painel/relatorios?d=${day}&p=${period === "dia" ? "mes" : period}`} className="btn-ghost ml-auto px-3 py-2">{modules.has("reports") ? "📊" : "🔒"} Relatórios</Link>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

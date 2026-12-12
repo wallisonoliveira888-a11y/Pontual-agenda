@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
+import { PlanLock } from "@/components/PlanLock";
 import { addDays, dateKey, dayLabel, localToDate, weekday, weekdayName } from "@/lib/time";
 import { formatMoney } from "@/lib/format";
 import { revenueOf } from "@/lib/cash";
@@ -35,7 +36,8 @@ function Bar({ value, max, label }: { value: number; max: number; label: string 
 }
 
 export default async function Page({ searchParams }: PageProps<"/painel/relatorios">) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, modules } = await requireBusiness();
+  if (!modules.has("reports")) return <PlanLock module="reports" title="Relatórios" />;
   const tz = business.timezone;
   const today = dateKey(new Date(), tz);
   const sp = await searchParams;
