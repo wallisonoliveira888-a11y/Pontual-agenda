@@ -21,8 +21,14 @@ export async function closeCash(_: CloseState, formData: FormData): Promise<Clos
     .eq("business_id", business.id).eq("status", "done")
     .gte("starts_at", localToDate(day, "00:00", business.timezone).toISOString())
     .lt("starts_at", localToDate(addDays(day, 1), "00:00", business.timezone).toISOString());
-  const total = (done ?? []).reduce((t, a) => t + revenueOf(a), 0);
-  const cash = (done ?? []).filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0);
+  const { data: pkgSales } = business.packages_enabled
+    ? await supabase.from("customer_packages").select("price_cents, payment_method").eq("business_id", business.id)
+        .gte("created_at", localToDate(day, "00:00", business.timezone).toISOString())
+        .lt("created_at", localToDate(addDays(day, 1), "00:00", business.timezone).toISOString())
+    : { data: [] as { price_cents: number; payment_method: string | null }[] };
+  const total = (done ?? []).reduce((t, a) => t + revenueOf(a), 0) + (pkgSales ?? []).reduce((t, s) => t + s.price_cents, 0);
+  const cash = (done ?? []).filter((a) => a.payment_method === "dinheiro").reduce((t, a) => t + revenueOf(a), 0)
+    + (pkgSales ?? []).filter((s) => s.payment_method === "dinheiro").reduce((t, s) => t + s.price_cents, 0);
 
   const { error } = await supabase.from("cash_closings").upsert(
     {

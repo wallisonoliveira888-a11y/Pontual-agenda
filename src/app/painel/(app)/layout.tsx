@@ -38,7 +38,7 @@ export default async function Layout({ children }: LayoutProps<"/painel">) {
             </form>
           </div>
         </div>
-        <PainelNav modules={{ stock: business.stock_enabled === true || business.sales_enabled === true, reviews: business.reviews_enabled === true }} />
+        <PainelNav modules={{ stock: business.stock_enabled === true || business.sales_enabled === true, reviews: business.reviews_enabled === true, packages: business.packages_enabled === true }} />
       </header>
       {(access.state === "grace" || (access.state === "trial" && access.daysLeft <= 7)) && (
         <Link href="/painel/assinatura" className={`block px-4 py-2 text-center text-sm font-medium ${access.state === "grace" ? "bg-amber-100 text-amber-900" : "bg-sky-50 text-sky-900"}`}>

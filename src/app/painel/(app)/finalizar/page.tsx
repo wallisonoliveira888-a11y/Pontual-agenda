@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/owner";
 import { addDays, dateKey, dayLabel, localToDate, longDayLabel, timeLabel, weekdayName } from "@/lib/time";
 import { FinalizeForm, type FinalizeItem } from "./FinalizeForm";
+import { activePackagesFor, remainingLabel } from "@/lib/packages";
 
 export const metadata: Metadata = { title: "Finalizar o dia" };
 
@@ -16,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/finaliza
 
   let query = supabase
     .from("appointments")
-    .select("id, professional_id, starts_at, services_label, price_cents, customers(name), professionals(name)")
+    .select("id, professional_id, customer_id, starts_at, services_label, price_cents, customers(name), professionals(name)")
     .eq("business_id", business.id)
     .in("status", ["pending", "confirmed"])
     .order("starts_at");
@@ -27,10 +28,12 @@ export default async function Page({ searchParams }: PageProps<"/painel/finaliza
     query = query.gte("starts_at", localToDate(day, "00:00", tz).toISOString()).lt("starts_at", end);
   }
   const { data } = await query.returns<
-    { id: string; starts_at: string; services_label: string; price_cents: number | null; customers: { name: string } | null; professionals: { name: string } | null }[]
+    { id: string; customer_id: string | null; starts_at: string; services_label: string; price_cents: number | null; customers: { name: string } | null; professionals: { name: string } | null }[]
   >();
 
+  const packages = await activePackagesFor(supabase, business.packages_enabled, (data ?? []).map((a) => a.customer_id));
   const items: FinalizeItem[] = (data ?? []).map((a) => {
+    const pkg = a.customer_id ? packages.get(a.customer_id)?.[0] : undefined;
     const dk = dateKey(new Date(a.starts_at), tz);
     return {
       id: a.id,
@@ -41,6 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/finaliza
       services: a.services_label,
       professional: a.professionals?.name ?? "",
       priceCents: a.price_cents,
+      packageLabel: pkg ? `${pkg.name} (${remainingLabel(pkg)})` : undefined,
     };
   });
   const next = pendentes ? "/painel" : business.cash_closing_enabled ? `/painel/caixa?d=${day}` : `/painel?d=${day}`;
