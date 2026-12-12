@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signIn } from "../actions";
 import { AuthCard, FormMessage } from "@/components/AuthCard";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export function LoginForm({ linkError }: { linkError: boolean }) {
   const [state, action, pending] = useActionState(signIn, undefined);
@@ -20,7 +21,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
         </div>
         <div>
           <label className="label" htmlFor="password">Senha</label>
-          <input className="input" id="password" name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </div>
         <button className="btn-primary w-full" disabled={pending}>{pending ? "Entrando..." : "Entrar"}</button>
         <div className="flex justify-between text-sm">
