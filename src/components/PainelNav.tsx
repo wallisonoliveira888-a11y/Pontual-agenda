@@ -14,11 +14,16 @@ const ITEMS = [
   { href: "/painel/assinatura", label: "Plano" },
 ];
 
-export function PainelNav() {
+export type NavModules = { stock?: boolean };
+
+export function PainelNav({ modules = {} }: { modules?: NavModules }) {
   const path = usePathname();
+  const items = ITEMS.flatMap((item) =>
+    item.href === "/painel/servicos" && modules.stock ? [item, { href: "/painel/estoque", label: "Estoque" }] : [item],
+  );
   return (
     <nav className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2">
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active = item.href === "/painel"
           ? path === "/painel" || path === "/painel/novo" || path === "/painel/finalizar"
           : item.href === "/painel/caixa"

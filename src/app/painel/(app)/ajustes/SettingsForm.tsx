@@ -118,6 +118,12 @@ export function SettingsForm({ business: b, whatsappAuto }: { business: Business
             <span className="text-sm"><span className="font-semibold">Comissão dos profissionais</span><br /><span className="text-slate-500">Você define a porcentagem de cada um em Equipe. Ao concluir o atendimento a comissão é calculada sozinha, aparece em Comissões e entra como despesa no lucro.</span></span>
           </label>
         )}
+        {b.stock_enabled !== undefined && (
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="stock_enabled" defaultChecked={b.stock_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Estoque e ficha de consumo</span><br /><span className="text-slate-500">Cadastre produtos e quanto cada serviço gasta. Ao concluir o atendimento, o material sai sozinho do estoque, o custo entra no lucro e você é avisado quando estiver acabando.</span></span>
+          </label>
+        )}
         <div>
           <label className="label">Dias que ficaram sem finalizar</label>
           <select name="pending_days_mode" defaultValue={b.pending_days_mode} className="input">
