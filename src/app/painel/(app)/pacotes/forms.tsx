@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { renewPlan, saveTemplate, sellPackage, type PkgState } from "./actions";
 import { PAYMENT_METHODS } from "@/lib/cash";
 import { formatMoney, moneyInputValue } from "@/lib/format";
+import type { Segment } from "@/lib/segments";
 
 export type Template = {
   id: string; name: string; kind: "pacote" | "plano"; service_ids: string[]; uses: number | null;
@@ -16,7 +17,7 @@ function Feedback({ state, ok = "Salvo ✓" }: { state: PkgState; ok?: string })
   return null;
 }
 
-export function TemplateForm({ template, services }: { template?: Template; services: { id: string; name: string }[] }) {
+export function TemplateForm({ template, services, ex }: { template?: Template; services: { id: string; name: string }[]; ex?: Segment["ex"] }) {
   const [state, action, pending] = useActionState(saveTemplate, undefined);
   const [kind, setKind] = useState<"pacote" | "plano">(template?.kind ?? "pacote");
   const ref = useRef<HTMLFormElement>(null);
@@ -34,7 +35,7 @@ export function TemplateForm({ template, services }: { template?: Template; serv
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label">Nome</label>
-          <input name="name" required maxLength={80} defaultValue={template?.name} className="input" placeholder={kind === "plano" ? "Ex.: Clube do Corte" : "Ex.: 4 cortes"} />
+          <input name="name" required maxLength={80} defaultValue={template?.name} className="input" placeholder={`Ex.: ${kind === "plano" ? (ex?.plan ?? "Plano Mensal") : (ex?.pack ?? "4 sessões")}`} />
         </div>
         <div>
           <label className="label">Preço {kind === "plano" ? "por mês" : "do pacote"} (R$)</label>

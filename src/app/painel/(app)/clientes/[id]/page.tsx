@@ -11,6 +11,7 @@ import { redeemLoyalty, undoRedeem } from "../../actions";
 import { activePackagesFor, kindLabel, remainingLabel, type ActivePackage } from "@/lib/packages";
 import { RenewForm, SellForm, type Template } from "../../pacotes/forms";
 import { cancelPackage } from "../../pacotes/actions";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 
@@ -195,7 +196,7 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
 
       <section className="card">
         <h2 className="mb-3 font-semibold text-navy">Ficha</h2>
-        <CustomerForm id={c.id} name={c.name} phone={hasPhone ? c.phone : ""} notes={c.notes ?? ""} birthday={c.birthday ?? ""} />
+        <CustomerForm id={c.id} name={c.name} phone={hasPhone ? c.phone : ""} notes={c.notes ?? ""} birthday={c.birthday ?? ""} ex={getSegment(business.business_type).ex} />
       </section>
 
       <section className="space-y-2">

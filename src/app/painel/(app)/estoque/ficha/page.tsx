@@ -7,6 +7,7 @@ import type { Service } from "@/lib/types";
 import type { Product } from "@/lib/stock";
 import { MaterialForm } from "../forms";
 import { StockOff } from "../StockOff";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Ficha de consumo" };
 
@@ -30,7 +31,7 @@ export default async function Page() {
         <h1 className="mt-1 text-xl font-bold text-navy">Ficha de consumo</h1>
         <p className="text-sm text-slate-500">
           Quanto de cada material um serviço gasta. Quando você conclui o atendimento, isso sai sozinho do estoque e o custo entra no lucro do Caixa.
-          Combinações (ex.: Corte + Barba) somam a ficha de cada serviço.
+          Combinações (ex.: {getSegment(business.business_type).ex.combo.split(" em ")[0]}) somam a ficha de cada serviço.
         </p>
       </div>
 

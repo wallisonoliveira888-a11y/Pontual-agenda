@@ -1,6 +1,6 @@
 # Pontual Agenda
 
-Agendamento online para barbearias e salões de beleza (SaaS: cada estabelecimento tem seu link).
+Agendamento online para qualquer negócio com horário marcado: barbearia, salão, lash, estética, estética automotiva (SaaS: cada estabelecimento tem seu link).
 
 No ar (teste): https://pontual-agenda.vercel.app
 

@@ -90,7 +90,7 @@ export const SAMPLE_VARS: ConfirmVars = {
   hora: "18:00",
   servico: "Corte + Barba",
   profissional: "Carlos",
-  estabelecimento: "Sua barbearia",
+  estabelecimento: "Seu estabelecimento",
   endereco: "Rua das Flores, 100",
   telefone: "(41) 99999-9999",
 };

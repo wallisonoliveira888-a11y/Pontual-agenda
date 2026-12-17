@@ -7,6 +7,7 @@ import { formatPhone, moneyInputValue } from "@/lib/format";
 import { ConfirmMessage, type AutoInfo } from "./ConfirmMessage";
 import Link from "next/link";
 import { MODULE_NAMES, planWith, type ModuleId } from "@/lib/plans";
+import { SEGMENTS, getSegment } from "@/lib/segments";
 
 /** Função que o plano atual não inclui: mostra o cadeado e o plano que libera. */
 function Locked({ module }: { module: ModuleId }) {
@@ -31,6 +32,7 @@ const STEP = [10, 15, 20, 30, 60];
 export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { business: Business; whatsappAuto: AutoInfo; locked?: ModuleId[] }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
   const isLocked = (m: ModuleId) => locked.includes(m);
+  const seg = getSegment(b.business_type);
   return (
     <form action={action} className="space-y-6">
       <section className="card space-y-4">
@@ -38,6 +40,13 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
         <div>
           <label className="label">Nome</label>
           <input name="name" defaultValue={b.name} required className="input" />
+        </div>
+        <div>
+          <label className="label">Ramo</label>
+          <select name="business_type" defaultValue={seg.id} className="input">
+            {SEGMENTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+          <p className="hint mt-1">Muda os exemplos das telas (no automotivo, o link também pede veículo e placa). Seus serviços continuam como estão.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -134,7 +143,7 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
         {isLocked("packages") ? <Locked module="packages" /> : b.packages_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="packages_enabled" defaultChecked={b.packages_enabled} className="mt-1 h-4 w-4 accent-coral" />
-            <span className="text-sm"><span className="font-semibold">Pacotes e planos mensais</span><br /><span className="text-slate-500">Venda pacotes (ex.: 4 cortes pagos antes) e planos por mês. Ao concluir, escolha &quot;Pacote&quot; e o atendimento é descontado sozinho. A venda entra no Caixa no dia em que foi paga.</span></span>
+            <span className="text-sm"><span className="font-semibold">Pacotes e planos mensais</span><br /><span className="text-slate-500">Venda pacotes (ex.: {seg.ex.pack} pagos antes) e planos por mês. Ao concluir, escolha &quot;Pacote&quot; e o atendimento é descontado sozinho. A venda entra no Caixa no dia em que foi paga.</span></span>
           </label>
         )}
         {isLocked("commissions") ? <Locked module="commissions" /> : b.commissions_enabled !== undefined && (
@@ -152,7 +161,7 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
         {isLocked("sales") ? <Locked module="sales" /> : b.sales_enabled !== undefined && (
           <label className="flex items-start gap-3">
             <input type="checkbox" name="sales_enabled" defaultChecked={b.sales_enabled} className="mt-1 h-4 w-4 accent-coral" />
-            <span className="text-sm"><span className="font-semibold">Venda de produtos</span><br /><span className="text-slate-500">Venda pomada, shampoo etc. junto com o atendimento, direto na agenda. O valor soma na conta do cliente, sai do estoque e aparece separado no Caixa.</span></span>
+            <span className="text-sm"><span className="font-semibold">Venda de produtos</span><br /><span className="text-slate-500">Venda {seg.ex.productSale} etc. junto com o atendimento, direto na agenda. O valor soma na conta do cliente, sai do estoque e aparece separado no Caixa.</span></span>
           </label>
         )}
         {!isLocked("finance") && (
@@ -189,7 +198,7 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
             </div>
             <div className="sm:col-span-2">
               <label className="label">Prêmio</label>
-              <input name="loyalty_reward" maxLength={80} defaultValue={b.loyalty_reward ?? "Um corte grátis"} className="input" placeholder="Ex.: Um corte grátis" />
+              <input name="loyalty_reward" maxLength={80} defaultValue={b.loyalty_reward ?? seg.ex.loyaltyReward} className="input" placeholder={`Ex.: ${seg.ex.loyaltyReward}`} />
             </div>
             <div>
               <label className="label">Valor mínimo para ganhar selo</label>

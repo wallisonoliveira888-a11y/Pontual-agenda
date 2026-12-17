@@ -7,11 +7,13 @@ import { dateKey, dayLabel } from "@/lib/time";
 import { kindLabel, remainingLabel, type ActivePackage } from "@/lib/packages";
 import { TemplateForm, type Template } from "./forms";
 import { toggleTemplate } from "./actions";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Pacotes e planos" };
 
 export default async function Page() {
   const { supabase, business, modules } = await requireBusiness();
+  const ex = getSegment(business.business_type).ex;
   if (!modules.has("packages")) return <PlanLock module="packages" title="Pacotes e planos" />;
   if (!business.packages_enabled) {
     return (
@@ -41,7 +43,7 @@ export default async function Page() {
       <div>
         <h1 className="text-xl font-bold text-navy">Pacotes e planos</h1>
         <p className="text-sm text-slate-500">
-          Monte os pacotes (ex.: 4 cortes pagos antes) e planos mensais (ex.: corte à vontade por R$ 99/mês).
+          Monte os pacotes (ex.: {ex.pack} pagos antes) e planos mensais (ex.: {ex.plan} por R$ 99/mês).
           Para vender, abra a ficha do cliente em <Link href="/painel/clientes" className="font-semibold text-coral">Clientes</Link>.
           Ao concluir o atendimento, escolha &quot;📦 Pacote&quot; e ele desconta sozinho.
         </p>
@@ -67,14 +69,14 @@ export default async function Page() {
               </div>
               <details>
                 <summary className="cursor-pointer text-sm font-semibold text-slate-500">Editar</summary>
-                <div className="mt-3"><TemplateForm template={t} services={services ?? []} /></div>
+                <div className="mt-3"><TemplateForm template={t} services={services ?? []} ex={ex} /></div>
               </details>
             </li>
           ))}
         </ul>
         <details className="card" open={list.length === 0}>
           <summary className="cursor-pointer font-semibold text-coral">+ Criar pacote ou plano</summary>
-          <div className="mt-3"><TemplateForm services={services ?? []} /></div>
+          <div className="mt-3"><TemplateForm services={services ?? []} ex={ex} /></div>
         </details>
       </section>
 

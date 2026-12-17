@@ -3,6 +3,7 @@ import { requireBusiness } from "@/lib/owner";
 import type { Combo, Professional, Service } from "@/lib/types";
 import { dateKey } from "@/lib/time";
 import { NewAppointmentForm } from "./NewAppointmentForm";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Novo horário" };
 
@@ -23,6 +24,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/novo">) 
         services={services ?? []} combos={combos ?? []}
         professionals={(professionals ?? []).map((p) => ({ id: p.id, name: p.name }))}
         initialDate={date}
+        notesExample={getSegment(business.business_type).ex.notes}
         initialName={typeof nome === "string" ? nome : ""}
         initialPhone={typeof tel === "string" ? tel : ""}
       />

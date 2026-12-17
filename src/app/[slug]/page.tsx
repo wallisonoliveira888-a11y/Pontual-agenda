@@ -10,6 +10,7 @@ import { dateKey } from "@/lib/time";
 import { formatPhone, whatsappLink } from "@/lib/format";
 import { BookingFlow } from "./BookingFlow";
 import { businessIsActive } from "@/lib/active";
+import { getSegment } from "@/lib/segments";
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   if (!business) return { title: "Não encontrado" };
   return {
     title: { absolute: `${business.name} - Agende seu horário` },
-    description: `Agende seu horário na ${business.name} em poucos cliques, sem baixar nada.`,
+    description: `Agende seu horário em ${business.name} em poucos cliques, sem baixar nada.`,
   };
 }
 
@@ -94,6 +95,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
           openWeekdays={openWeekdays}
           today={dateKey(new Date(), business.timezone)}
           maxDays={business.max_advance_days}
+          extra={getSegment(business.business_type).bookingExtra ?? null}
         />
       )}
 

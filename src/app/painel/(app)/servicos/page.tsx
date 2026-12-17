@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/owner";
 import type { Combo, Service } from "@/lib/types";
 import { ServiceForm, ComboForm } from "./forms";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Serviços" };
 
 export default async function Page() {
   const { supabase, business } = await requireBusiness();
+  const ex = getSegment(business.business_type).ex;
   const [{ data: services }, { data: combos }] = await Promise.all([
     supabase.from("services").select("*").eq("business_id", business.id).order("sort").order("created_at").returns<Service[]>(),
     supabase.from("combos").select("*, combo_services(service_id)").eq("business_id", business.id).order("created_at").returns<Combo[]>(),
@@ -28,12 +30,12 @@ export default async function Page() {
         )}
         <ul className="space-y-3">
           {list.map((s) => (
-            <li key={s.id}><ServiceForm service={s} /></li>
+            <li key={s.id}><ServiceForm service={s} ex={ex} /></li>
           ))}
         </ul>
         <details className="card">
           <summary className="cursor-pointer font-semibold text-coral">+ Adicionar serviço</summary>
-          <div className="mt-3"><ServiceForm /></div>
+          <div className="mt-3"><ServiceForm ex={ex} /></div>
         </details>
       </section>
 
@@ -42,7 +44,7 @@ export default async function Page() {
           <h2 className="text-lg font-bold text-navy">Combinações</h2>
           <p className="text-sm text-slate-500">
             Quando o cliente escolhe vários serviços juntos, o tempo normal é a soma. Aqui você define um tempo e
-            preço especial para combinações (ex.: Corte + Barba em 45 min).
+            preço especial para combinações (ex.: {ex.combo}).
           </p>
         </div>
         <ul className="space-y-3">

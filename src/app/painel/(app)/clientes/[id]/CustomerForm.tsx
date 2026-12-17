@@ -3,8 +3,9 @@
 import { useActionState } from "react";
 import { saveCustomer } from "../actions";
 import { formatPhone } from "@/lib/format";
+import type { Segment } from "@/lib/segments";
 
-export function CustomerForm(props: { id: string; name: string; phone: string; notes: string; birthday: string }) {
+export function CustomerForm(props: { id: string; name: string; phone: string; notes: string; birthday: string; ex?: Segment["ex"] }) {
   const [state, action, pending] = useActionState(saveCustomer, undefined);
   return (
     <form action={action} className="space-y-3">
@@ -24,8 +25,8 @@ export function CustomerForm(props: { id: string; name: string; phone: string; n
         </div>
       </div>
       <div>
-        <label className="label">Anotações (preferências, como gosta do corte...)</label>
-        <textarea name="notes" defaultValue={props.notes} rows={3} className="input" placeholder="Ex.: máquina 2 na lateral, tesoura em cima, não gosta de conversa" />
+        <label className="label">Anotações ({props.ex?.customerNotesLabel ?? "preferências"}...)</label>
+        <textarea name="notes" defaultValue={props.notes} rows={3} className="input" placeholder={`Ex.: ${props.ex?.customerNotes ?? "prefere horários de manhã"}`} />
       </div>
       <div className="flex items-center gap-3">
         <button className="btn-dark" disabled={pending}>{pending ? "Salvando..." : "Salvar ficha"}</button>

@@ -10,7 +10,7 @@ export default function Page() {
       <div className="box">
         <p className="!mt-0">
           <strong>Resumo:</strong> o Pontual guarda só o necessário para a agenda funcionar. Não vendemos dados, não
-          mostramos anúncios e não usamos cookies de rastreamento. Se você marcou horário em uma barbearia ou salão pelo
+          mostramos anúncios e não usamos cookies de rastreamento. Se você marcou horário em um estabelecimento pelo
           nosso link, quem decide sobre os seus dados é esse estabelecimento; nós apenas operamos o sistema para ele.
         </p>
       </div>
@@ -38,14 +38,14 @@ export default function Page() {
       <ul>
         <li>Seu nome e número de WhatsApp, que você informa ao marcar.</li>
         <li>Os horários marcados, serviços, profissional, valores, faltas e comparecimentos.</li>
-        <li>Informações que o estabelecimento anotar na sua ficha, como preferências de corte e data de aniversário (opcional).</li>
+        <li>Informações que o estabelecimento anotar na sua ficha, como preferências de atendimento e data de aniversário (opcional).</li>
       </ul>
       <h3>Para quê</h3>
       <ul>
         <li>Registrar e organizar o seu agendamento.</li>
         <li>Enviar mensagens pelo WhatsApp sobre o seu horário: confirmação, lembrete, mudanças e cancelamentos.</li>
         <li>
-          Se o estabelecimento ligar essas opções: lembrete de retorno (ex.: &quot;faz 20 dias do seu último corte&quot;),
+          Se o estabelecimento ligar essas opções: lembrete de retorno (ex.: &quot;faz 20 dias do seu último atendimento&quot;),
           lista de espera e mensagem de aniversário.
         </li>
       </ul>

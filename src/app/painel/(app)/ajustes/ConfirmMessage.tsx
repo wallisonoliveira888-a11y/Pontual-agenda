@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CONFIRM_TEXT_MAX, CONFIRM_VARIABLES, DEFAULT_CONFIRM_TEXT, SAMPLE_VARS, renderConfirm } from "@/lib/messages";
+import { getSegment } from "@/lib/segments";
 import type { Business } from "@/lib/types";
 
 export type AutoInfo = "on" | "not_configured" | "no_plan";
@@ -67,7 +68,7 @@ export function ConfirmMessage({ business: b, auto }: { business: Business; auto
           <div>
             <p className="label">Como o cliente vai receber (exemplo)</p>
             <pre className="whitespace-pre-wrap rounded-lg bg-paper px-3 py-2 font-sans text-sm text-slate-700">
-              {renderConfirm(text, { ...SAMPLE_VARS, estabelecimento: b.name || SAMPLE_VARS.estabelecimento, endereco: b.address ?? "", telefone: SAMPLE_VARS.telefone })}
+              {renderConfirm(text, { ...SAMPLE_VARS, servico: getSegment(b.business_type).ex.sampleService, estabelecimento: b.name || SAMPLE_VARS.estabelecimento, endereco: b.address ?? "", telefone: SAMPLE_VARS.telefone })}
             </pre>
           </div>
           <div className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600">

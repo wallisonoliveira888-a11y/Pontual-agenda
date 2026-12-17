@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { addEntry, adjustStock, saveProduct, setMaterial, type StockState } from "./actions";
 import { UNITS, costInputValue, unitShort, type Product } from "@/lib/stock";
 import { moneyInputValue } from "@/lib/format";
+import type { Segment } from "@/lib/segments";
 
 function Feedback({ state, ok = "Salvo ✓" }: { state: StockState; ok?: string }) {
   if (state?.error) return <span className="text-sm text-red-600">{state.error}</span>;
@@ -11,7 +12,7 @@ function Feedback({ state, ok = "Salvo ✓" }: { state: StockState; ok?: string 
   return null;
 }
 
-export function ProductForm({ product, sales }: { product?: Product; sales?: boolean }) {
+export function ProductForm({ product, sales, ex }: { product?: Product; sales?: boolean; ex?: Segment["ex"] }) {
   const [state, action, pending] = useActionState(saveProduct, undefined);
   const [unit, setUnit] = useState<string>(product?.unit ?? "un");
   const ref = useRef<HTMLFormElement>(null);
@@ -25,7 +26,7 @@ export function ProductForm({ product, sales }: { product?: Product; sales?: boo
       <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
         <div>
           <label className="label">Nome</label>
-          <input name="name" required maxLength={80} defaultValue={product?.name} className="input" placeholder="Ex.: Pomada modeladora, Óleo para barba" />
+          <input name="name" required maxLength={80} defaultValue={product?.name} className="input" placeholder={`Ex.: ${ex?.product ?? "Produto A, Produto B"}`} />
         </div>
         <div>
           <label className="label">Conta por</label>

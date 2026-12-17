@@ -36,7 +36,7 @@ export async function saveTemplate(_: PkgState, formData: FormData): Promise<Pkg
   const uses = usesRaw ? Number.parseInt(usesRaw, 10) : null;
   const validDays = kind === "plano" ? 30 : Number.parseInt(String(formData.get("valid_days") ?? "30"), 10);
   const price = parseMoney(formData.get("price"));
-  if (!name) return { error: "Dê um nome, ex.: 4 cortes ou Plano Barba Mensal." };
+  if (!name) return { error: "Dê um nome, ex.: 4 sessões ou Plano Mensal." };
   if (!serviceIds.length) return { error: "Marque pelo menos um serviço." };
   if (uses !== null && (!Number.isInteger(uses) || uses < 1 || uses > 100)) return { error: "Quantidade de atendimentos inválida." };
   if (kind === "pacote" && uses === null) return { error: "Informe quantos atendimentos o pacote tem." };

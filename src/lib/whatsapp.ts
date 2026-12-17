@@ -7,7 +7,7 @@ import type { Business } from "@/lib/types";
 
 /*
  * Envio automático pela API oficial do WhatsApp (WhatsApp Cloud API, da Meta).
- * Um número do Pontual envia para os clientes de todas as barbearias.
+ * Um número do Pontual envia para os clientes de todos os estabelecimentos.
  *
  * Fica DESLIGADO até existirem estas variáveis na Vercel:
  *   WHATSAPP_TOKEN            token permanente (usuário do sistema no Meta Business)
