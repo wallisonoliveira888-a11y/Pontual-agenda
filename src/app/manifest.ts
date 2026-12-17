@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Pontual Agenda",
     short_name: "Pontual",
-    description: "Agenda da sua barbearia ou salão no celular.",
+    description: "A agenda do seu negócio no celular.",
     start_url: "/painel",
     display: "standalone",
     background_color: "#F6F7FB",

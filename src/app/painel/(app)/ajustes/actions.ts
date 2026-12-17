@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT } from "@/lib/messages";
 import { parseMoney } from "@/lib/format";
+import { isSegmentId } from "@/lib/segments";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
 
@@ -16,8 +17,10 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   const mode = String(formData.get("booking_mode"));
   if (!["auto", "approval", "off"].includes(mode)) return { error: "Modo inválido." };
 
+  const type = String(formData.get("business_type") ?? "");
   const payload = {
     name,
+    business_type: isSegmentId(type) ? type : business.business_type,
     phone: String(formData.get("phone") ?? "").replace(/\D/g, "") || null,
     address: String(formData.get("address") ?? "").trim() || null,
     about: String(formData.get("about") ?? "").trim() || null,

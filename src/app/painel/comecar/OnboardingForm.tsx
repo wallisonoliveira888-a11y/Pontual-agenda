@@ -4,35 +4,42 @@ import { useActionState, useState } from "react";
 import { createBusiness } from "./actions";
 import { AuthCard, FormMessage } from "@/components/AuthCard";
 import { slugify } from "@/lib/format";
+import { SEGMENTS, getSegment } from "@/lib/segments";
 
 export function OnboardingForm({ ownerName }: { ownerName: string }) {
   const [state, action, pending] = useActionState(createBusiness, undefined);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
+  const [type, setType] = useState("");
+  const seg = type ? getSegment(type) : null;
 
   return (
     <AuthCard title="Vamos criar sua agenda">
       <form action={action} className="space-y-4">
         <FormMessage state={state} />
         <div>
+          <label className="label" htmlFor="business_type">Qual é o seu ramo?</label>
+          <select className="input" id="business_type" name="business_type" value={type} required onChange={(e) => setType(e.target.value)}>
+            <option value="" disabled>Escolha o seu ramo</option>
+            {SEGMENTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+          {seg && <p className="hint mt-1">
+            {seg.services.length
+              ? `Já criamos ${seg.services.length} serviços de exemplo (${seg.services.slice(0, 3).map((x) => x.name).join(", ")}...) com tempo sugerido. Você ajusta, apaga e coloca os preços depois.`
+              : "Você cadastra seus serviços e tempos logo depois."}
+          </p>}
+        </div>
+        <div>
           <label className="label" htmlFor="name">Nome do estabelecimento</label>
           <input
-            className="input" id="name" name="name" required placeholder="Ex.: Barbearia do João"
+            className="input" id="name" name="name" required placeholder={seg?.namePlaceholder ?? "Ex.: Studio da Carla"}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
               if (!slugTouched) setSlug(slugify(e.target.value));
             }}
           />
-        </div>
-        <div>
-          <label className="label" htmlFor="business_type">Tipo</label>
-          <select className="input" id="business_type" name="business_type" defaultValue="barbearia">
-            <option value="barbearia">Barbearia</option>
-            <option value="salao">Salão de beleza</option>
-            <option value="estetica">Estética</option>
-          </select>
         </div>
         <div>
           <label className="label" htmlFor="slug">Seu link de agendamento</label>

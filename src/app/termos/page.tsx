@@ -11,7 +11,7 @@ export default function Page() {
       <div className="box">
         <p className="!mt-0">
           <strong>Resumo em poucas palavras:</strong> o Pontual é uma ferramenta de agenda para estabelecimentos
-          (barbearias, salões e afins). Você testa grátis por 14 dias, depois paga o plano que escolher e pode
+          que trabalham com horário marcado (barbearias, salões, estética, lash, estética automotiva e afins). Você testa grátis por 14 dias, depois paga o plano que escolher e pode
           cancelar quando quiser. Os dados dos seus clientes são seus: nós só guardamos e processamos esses dados
           para o sistema funcionar, nunca vendemos nem usamos para outra coisa. Você é responsável pelo seu
           atendimento e por usar os dados dos seus clientes de forma correta.

@@ -12,11 +12,15 @@ export default function Home() {
 
       <section className="mx-auto w-full max-w-5xl px-5 pb-16 pt-8 sm:pt-16">
         <h1 className="max-w-2xl text-4xl font-bold leading-tight text-navy sm:text-5xl">
-          A agenda da sua barbearia, <span className="text-coral">sem furo e sem papel.</span>
+          A agenda do seu negócio, <span className="text-coral">sem furo e sem papel.</span>
         </h1>
         <p className="mt-5 max-w-xl text-lg text-slate-600">
           Seus clientes marcam pelo link, a qualquer hora, sem baixar nada. Você acompanha tudo pelo
           celular ou computador.
+        </p>
+        <p className="mt-3 max-w-xl text-sm text-slate-500">
+          Para barbearias, salões e cabeleireiras, lash designers, estética facial e corporal, estética automotiva e
+          qualquer negócio com horário marcado.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/cadastro" className="btn-primary px-6 py-3 text-base">Criar minha agenda grátis</Link>

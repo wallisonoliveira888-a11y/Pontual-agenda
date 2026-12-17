@@ -25,6 +25,7 @@ export function NewAppointmentForm(props: {
   combos: Combo[];
   professionals: { id: string; name: string }[];
   initialDate: string;
+  notesExample?: string;
   initialName?: string;
   initialPhone?: string;
 }) {
@@ -237,7 +238,7 @@ export function NewAppointmentForm(props: {
 
       <section className="card space-y-3">
         <label className="label">Observação (opcional)</label>
-        <input name="notes" className="input" placeholder="Ex.: prefere máquina 2 nas laterais" value={client.notes} onChange={(e) => { const notes = e.target.value; setClient((c) => ({ ...c, notes })); }} />
+        <input name="notes" className="input" placeholder={`Ex.: ${props.notesExample ?? "prefere chegar 10 min antes"}`} value={client.notes} onChange={(e) => { const notes = e.target.value; setClient((c) => ({ ...c, notes })); }} />
       </section>
 
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}

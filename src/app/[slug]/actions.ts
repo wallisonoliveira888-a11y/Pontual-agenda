@@ -7,6 +7,8 @@ import { businessHasModule, businessIsActive } from "@/lib/active";
 import { after } from "next/server";
 import { sendConfirmation } from "@/lib/whatsapp";
 import type { PublicLoyalty } from "@/lib/loyalty";
+import { getSegment } from "@/lib/segments";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
   const { supabase, business } = await getBusinessBySlug(slug);
@@ -40,6 +42,8 @@ export async function bookAppointment(input: {
   professionalId: string | null;
   name: string;
   phone: string;
+  /** Resposta da pergunta a mais do ramo (ex.: veículo e placa) */
+  extra?: string;
 }): Promise<BookResult> {
   const { supabase, business } = await getBusinessBySlug(input.slug);
   if (!business) return { ok: false, error: "Estabelecimento não encontrado." };
@@ -58,6 +62,18 @@ export async function bookAppointment(input: {
     p_phone: input.phone,
   });
   if (error) return { ok: false, error: error.message };
+  // Pergunta a mais do ramo (ex.: veículo e placa): vai para a observação do horário, que aparece na agenda
+  const extraQ = getSegment(business.business_type).bookingExtra;
+  const extra = (input.extra ?? "").trim().slice(0, 120);
+  if (extraQ && extra && data?.id) {
+    try {
+      await createAdminClient().from("appointments")
+        .update({ notes: `${extraQ.notePrefix}: ${extra}` })
+        .eq("id", data.id).eq("business_id", business.id);
+    } catch {
+      // sem a chave de serviço o horário fica marcado do mesmo jeito, só sem a observação
+    }
+  }
   // Confirmação automática no WhatsApp do cliente (só quando o horário já fica confirmado;
   // no modo "o cliente pede e eu confirmo", vai quando o dono aceitar). Roda depois da resposta.
   if (data.status === "confirmed") {

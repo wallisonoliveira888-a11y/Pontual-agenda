@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { deleteCombo, deleteService, saveCombo, saveService } from "./actions";
 import { formatDuration, moneyInputValue } from "@/lib/format";
 import type { Combo, Service } from "@/lib/types";
+import type { Segment } from "@/lib/segments";
 
 const DURATIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 105, 120, 150, 180, 240];
 
@@ -21,7 +22,7 @@ function Saved({ ok }: { ok?: number }) {
   return <span key={ok} className="animate-saved text-sm text-emerald-700">Salvo ✓</span>;
 }
 
-export function ServiceForm({ service }: { service?: Service }) {
+export function ServiceForm({ service, ex }: { service?: Service; ex?: Segment["ex"] }) {
   const [state, action, pending] = useActionState(saveService, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -34,7 +35,7 @@ export function ServiceForm({ service }: { service?: Service }) {
         {service && <input type="hidden" name="id" value={service.id} />}
         <div className="col-span-2 sm:col-span-1">
           <label className="label">Serviço</label>
-          <input name="name" defaultValue={service?.name} required className="input" placeholder="Ex.: Corte infantil" />
+          <input name="name" defaultValue={service?.name} required className="input" placeholder={`Ex.: ${ex?.service ?? "Corte infantil"}`} />
         </div>
         <div>
           <label className="label">Tempo</label>

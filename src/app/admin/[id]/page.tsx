@@ -8,6 +8,7 @@ import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import type { AdminBusiness, Payment } from "../data";
 import { LoadError, StateBadge, fmtDate } from "../ui";
 import { AdminForms } from "./AdminForms";
+import { getSegment } from "@/lib/segments";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export default async function Page({ params }: PageProps<"/admin/[id]">) {
           <StateBadge state={access.state} />
         </div>
         <p className="text-slate-600">
-          <a href={`/${b.slug}`} target="_blank" className="underline">/{b.slug}</a> · {b.business_type} · cadastrado em {fmtDate(b.created_at)}
+          <a href={`/${b.slug}`} target="_blank" className="underline">/{b.slug}</a> · {getSegment(b.business_type).label} · cadastrado em {fmtDate(b.created_at)}
         </p>
         <p className="text-slate-600">
           Dono: {owner?.user?.email ?? "—"}

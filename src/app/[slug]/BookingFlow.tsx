@@ -50,6 +50,8 @@ export function BookingFlow(props: {
   openWeekdays: number[];
   today: string;
   maxDays: number;
+  /** Pergunta a mais do ramo (ex.: veículo e placa no automotivo) */
+  extra?: { label: string; placeholder: string } | null;
 }) {
   const [step, setStep] = useState<Step>("services");
   const [selected, setSelected] = useState<string[]>([]);
@@ -59,6 +61,7 @@ export function BookingFlow(props: {
   const [slots, setSlots] = useState<{ times: string[]; nextDate: string | null } | null>(null);
   const [name, setName] = useState(() => readSaved().name);
   const [phone, setPhone] = useState(() => readSaved().phone);
+  const [extra, setExtra] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Extract<BookResult, { ok: true }> | null>(null);
   const [loadingSlots, startSlots] = useTransition();
@@ -90,9 +93,11 @@ export function BookingFlow(props: {
     setError(null);
     if (name.trim().length < 2) return setError("Informe seu nome.");
     if (phone.replace(/\D/g, "").length < 10) return setError("Informe seu WhatsApp com DDD.");
+    if (props.extra && extra.trim().length < 2) return setError(`Informe: ${props.extra.label.toLowerCase()}.`);
     startBooking(async () => {
       const r = await bookAppointment({
         slug: props.slug, date: date!, time: time!, serviceIds: selected, professionalId, name, phone,
+        extra: props.extra ? extra.trim() : undefined,
       });
       if (!r.ok) {
         setError(r.error);
@@ -323,6 +328,12 @@ export function BookingFlow(props: {
           />
           <p className="hint mt-1">Para avisos sobre o seu horário. Não precisa criar conta.</p>
         </div>
+        {props.extra && (
+          <div>
+            <label className="label" htmlFor="extra">{props.extra.label}</label>
+            <input id="extra" className="input" maxLength={120} placeholder={props.extra.placeholder} value={extra} onChange={(e) => setExtra(e.target.value)} />
+          </div>
+        )}
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <button type="button" className="btn-primary w-full py-3 text-base" disabled={booking} onClick={confirm}>

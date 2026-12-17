@@ -8,6 +8,7 @@ import { MOVEMENT_LABEL, formatQty, formatUnitCost, type Product } from "@/lib/s
 import { AdjustForm, EntryForm, ProductForm } from "./forms";
 import { toggleProduct } from "./actions";
 import { StockOff } from "./StockOff";
+import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Estoque" };
 
@@ -20,6 +21,7 @@ export default async function Page() {
   if (!modules.has("stock") && !modules.has("sales")) return <PlanLock module="stock" title="Estoque" />;
   if (!business.stock_enabled && !business.sales_enabled) return <StockOff />;
   const tz = business.timezone;
+  const ex = getSegment(business.business_type).ex;
   const [{ data: products }, { data: movements }, { count: materialsCount }] = await Promise.all([
     supabase.from("products").select("*").eq("business_id", business.id).order("name").returns<Product[]>(),
     supabase.from("stock_movements").select("id, product_id, kind, qty, cost_cents, note, created_at")
@@ -82,7 +84,7 @@ export default async function Page() {
                 <summary className="cursor-pointer text-sm font-semibold text-slate-500">Ajustar contagem ou editar</summary>
                 <div className="mt-3 space-y-4">
                   <AdjustForm product={p} />
-                  <div className="border-t border-slate-100 pt-3"><ProductForm product={p} sales={business.sales_enabled} /></div>
+                  <div className="border-t border-slate-100 pt-3"><ProductForm product={p} sales={business.sales_enabled} ex={ex} /></div>
                   <form action={toggleProduct}>
                     <input type="hidden" name="id" value={p.id} />
                     <input type="hidden" name="active" value="0" />
@@ -97,7 +99,7 @@ export default async function Page() {
 
       <details className="card" open={active.length === 0}>
         <summary className="cursor-pointer font-semibold text-coral">+ Cadastrar produto</summary>
-        <div className="mt-3"><ProductForm sales={business.sales_enabled} /></div>
+        <div className="mt-3"><ProductForm sales={business.sales_enabled} ex={ex} /></div>
       </details>
 
       {inactive.length > 0 && (

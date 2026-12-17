@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Pontual Agenda", template: "%s | Pontual Agenda" },
-  description: "Agendamento online para barbearias e salões de beleza.",
+  description: "Agendamento online para barbearias, salões, estética, lash, estética automotiva e todo negócio com horário marcado.",
   applicationName: "Pontual Agenda",
   appleWebApp: { capable: true, title: "Pontual", statusBarStyle: "default" },
 };
