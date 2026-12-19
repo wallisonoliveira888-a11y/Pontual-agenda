@@ -5,7 +5,7 @@ export type PlanId = "basico" | "profissional" | "premium" | "rede";
 export type PeriodId = "mensal" | "trimestral" | "semestral" | "anual";
 
 /** Funções extras liberadas por plano (o resto do app vale para todos). */
-export type ModuleId = "finance" | "reviews" | "reports" | "commissions" | "sales" | "stock" | "packages" | "loyalty";
+export type ModuleId = "finance" | "reviews" | "reports" | "commissions" | "sales" | "stock" | "packages" | "loyalty" | "gallery";
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   finance: "Caixa, finalizar o dia e despesas/lucro",
@@ -16,6 +16,7 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   stock: "Estoque e ficha de consumo",
   packages: "Pacotes e planos mensais",
   loyalty: "Programa de fidelidade",
+  gallery: "Fotos de antes e depois no link",
 };
 
 export const ALL_MODULES = Object.keys(MODULE_NAMES) as ModuleId[];
@@ -43,8 +44,8 @@ export const PLANS: Plan[] = [
     monthlyCents: 3900,
     maxProfessionals: 1,
     whatsappMessages: 0,
-    modules: ["reviews"],
-    features: ["1 profissional", "Agenda e link de agendamento", "Cliente fixo e ficha do cliente", "Avaliação do atendimento", "Sem caixa, despesas e lucro", "Sem lembretes por WhatsApp"],
+    modules: ["reviews", "gallery"],
+    features: ["1 profissional", "Agenda e link de agendamento", "Fotos de antes e depois no link", "Cliente fixo e ficha do cliente", "Avaliação do atendimento", "Sem caixa, despesas e lucro", "Sem lembretes por WhatsApp"],
   },
   {
     id: "profissional",
@@ -52,7 +53,7 @@ export const PLANS: Plan[] = [
     monthlyCents: 8900,
     maxProfessionals: 3,
     whatsappMessages: 500,
-    modules: ["finance", "reviews", "reports", "commissions", "sales"],
+    modules: ["finance", "reviews", "reports", "commissions", "sales", "gallery"],
     features: ["Até 3 profissionais", "500 mensagens de WhatsApp por mês", "Caixa, finalizar o dia, despesas e lucro", "Comissões, relatórios e venda de produtos", "Tudo do Básico"],
   },
   {

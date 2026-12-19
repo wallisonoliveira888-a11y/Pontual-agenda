@@ -70,6 +70,7 @@ const MODULE_COLUMN: Partial<Record<ModuleId, keyof Business>> = {
   stock: "stock_enabled",
   packages: "packages_enabled",
   loyalty: "loyalty_enabled",
+  gallery: "gallery_enabled",
 };
 
 /**

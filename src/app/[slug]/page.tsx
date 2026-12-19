@@ -9,8 +9,11 @@ import { PUBLIC_PROFESSIONAL_COLUMNS, type Combo, type Professional, type Servic
 import { dateKey } from "@/lib/time";
 import { formatPhone, whatsappLink } from "@/lib/format";
 import { BookingFlow } from "./BookingFlow";
-import { businessIsActive } from "@/lib/active";
+import { businessHasModule, businessIsActive } from "@/lib/active";
 import { getSegment } from "@/lib/segments";
+import { galleryUrl } from "@/lib/gallery";
+import type { GalleryPhoto } from "@/lib/types";
+import { Gallery, type GalleryItem } from "./Gallery";
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -36,6 +39,14 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const reviews = business.reviews_enabled && business.reviews_public
     ? ((await supabase.rpc("public_reviews", { p_slug: business.slug })).data as PublicReviews | null)
     : null;
+
+  // Fotos de antes e depois (só se o dono ligou e o plano inclui)
+  let gallery: GalleryItem[] = [];
+  if (business.gallery_enabled && (await businessHasModule(business.id, "gallery"))) {
+    const { data } = await supabase.from("gallery_photos").select("*").eq("business_id", business.id)
+      .order("sort").order("created_at", { ascending: false }).limit(40).returns<GalleryPhoto[]>();
+    gallery = (data ?? []).map((p) => ({ id: p.id, before: p.before_path ? galleryUrl(p.before_path) : null, after: galleryUrl(p.after_path), caption: p.caption }));
+  }
 
   const profs = professionals ?? [];
   // Dias em que pelo menos um profissional trabalha (0 = domingo)
@@ -71,6 +82,8 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
           </details>
         )}
       </header>
+
+      {gallery.length > 0 && <Gallery items={gallery} />}
 
       {business.booking_mode === "off" || !active ? (
         <div className="card text-center">

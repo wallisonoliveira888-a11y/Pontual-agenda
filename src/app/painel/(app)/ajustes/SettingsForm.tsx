@@ -64,6 +64,22 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
         </div>
       </section>
 
+      {isLocked("gallery") ? (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Fotos de antes e depois</h2>
+          <Locked module="gallery" />
+        </section>
+      ) : b.gallery_enabled !== undefined && (
+        <section className="card space-y-3">
+          <h2 className="font-semibold text-navy">Fotos de antes e depois</h2>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="gallery_enabled" defaultChecked={b.gallery_enabled} className="mt-1 h-4 w-4 accent-coral" />
+            <span className="text-sm"><span className="font-semibold">Mostrar fotos dos meus trabalhos no link</span><br /><span className="text-slate-500">O cliente vê as fotos de antes e depois quando abre o link para agendar.</span></span>
+          </label>
+          <Link href="/painel/galeria" className="btn-ghost px-4 py-2">📷 Colocar e organizar as fotos</Link>
+        </section>
+      )}
+
       <section className="card space-y-4">
         <h2 className="font-semibold text-navy">Como o cliente agenda</h2>
         <div className="space-y-2">
