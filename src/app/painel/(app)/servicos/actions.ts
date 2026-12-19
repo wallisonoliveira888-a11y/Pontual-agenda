@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { parseMoney } from "@/lib/format";
+import { normalizeName } from "@/lib/serviceImport";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
 
@@ -77,4 +78,66 @@ export async function deleteCombo(formData: FormData) {
   const { supabase, business } = await requireBusiness();
   await supabase.from("combos").delete().eq("id", String(formData.get("id"))).eq("business_id", business.id);
   revalidatePath("/painel/servicos");
+}
+
+type ImportItem = { name: string; duration_min: number; price_cents: number | null };
+
+/** Importa uma lista de serviços. Os que já existem (mesmo nome) têm tempo e preço atualizados. */
+export async function importServices(
+  items: ImportItem[],
+  opts: { deactivateOthers: boolean },
+): Promise<{ error?: string; created?: number; updated?: number; deactivated?: number }> {
+  const { supabase, business } = await requireBusiness();
+  const clean: ImportItem[] = [];
+  for (const it of items.slice(0, 300)) {
+    const name = String(it.name ?? "").trim().slice(0, 60);
+    const duration = Math.round(Number(it.duration_min));
+    const price = it.price_cents === null || it.price_cents === undefined ? null : Math.round(Number(it.price_cents));
+    if (!name) continue;
+    if (!Number.isInteger(duration) || duration < 5 || duration > 600) return { error: `Tempo inválido em "${name}".` };
+    if (price !== null && (!Number.isFinite(price) || price < 0)) return { error: `Preço inválido em "${name}".` };
+    clean.push({ name, duration_min: duration, price_cents: price });
+  }
+  if (clean.length === 0) return { error: "Nenhum serviço para importar." };
+
+  const { data: existing, error: readError } = await supabase
+    .from("services").select("id, name, sort").eq("business_id", business.id);
+  if (readError) return { error: readError.message };
+  const byName = new Map((existing ?? []).map((s) => [normalizeName(s.name), s]));
+  let sort = Math.max(0, ...(existing ?? []).map((s) => s.sort ?? 0));
+
+  const toInsert: (ImportItem & { business_id: string; active: boolean; sort: number })[] = [];
+  const keep = new Set<string>();
+  let updated = 0;
+  for (const it of clean) {
+    const found = byName.get(normalizeName(it.name));
+    if (found) {
+      keep.add(found.id);
+      const { error } = await supabase.from("services")
+        .update({ duration_min: it.duration_min, price_cents: it.price_cents, active: true })
+        .eq("id", found.id).eq("business_id", business.id);
+      if (error) return { error: error.message };
+      updated++;
+    } else {
+      toInsert.push({ ...it, business_id: business.id, active: true, sort: ++sort });
+    }
+  }
+  if (toInsert.length) {
+    const { error } = await supabase.from("services").insert(toInsert);
+    if (error) return { error: error.message };
+  }
+
+  let deactivated = 0;
+  if (opts.deactivateOthers) {
+    const others = (existing ?? []).filter((s) => !keep.has(s.id)).map((s) => s.id);
+    if (others.length) {
+      const { error } = await supabase.from("services").update({ active: false })
+        .eq("business_id", business.id).in("id", others);
+      if (error) return { error: error.message };
+      deactivated = others.length;
+    }
+  }
+
+  revalidatePath("/painel/servicos");
+  return { created: toInsert.length, updated, deactivated };
 }
