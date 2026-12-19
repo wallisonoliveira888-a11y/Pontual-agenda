@@ -48,6 +48,18 @@ export type Business = {
   google_review_url?: string | null;
   // Pacotes e planos mensais (migração 015)
   packages_enabled?: boolean;
+  // Fotos de antes e depois no link (migração 016)
+  gallery_enabled?: boolean;
+};
+
+export type GalleryPhoto = {
+  id: string;
+  business_id: string;
+  before_path: string | null;
+  after_path: string;
+  caption: string | null;
+  sort: number;
+  created_at: string;
 };
 
 export type Professional = {

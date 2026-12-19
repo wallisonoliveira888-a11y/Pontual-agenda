@@ -56,6 +56,7 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   if (business.stock_enabled !== undefined && modules_.has("stock")) modules.stock_enabled = formData.get("stock_enabled") === "on";
   if (business.packages_enabled !== undefined && modules_.has("packages")) modules.packages_enabled = formData.get("packages_enabled") === "on";
   if (business.sales_enabled !== undefined && modules_.has("sales")) modules.sales_enabled = formData.get("sales_enabled") === "on";
+  if (business.gallery_enabled !== undefined && modules_.has("gallery")) modules.gallery_enabled = formData.get("gallery_enabled") === "on";
   if (business.loyalty_enabled !== undefined && modules_.has("loyalty")) {
     const on = formData.get("loyalty_enabled") === "on";
     const goal = int(formData.get("loyalty_goal"));
