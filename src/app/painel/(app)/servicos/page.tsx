@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/owner";
 import type { Combo, Service } from "@/lib/types";
 import { ServiceForm, ComboForm } from "./forms";
+import { ImportServices } from "./ImportServices";
 import { getSegment } from "@/lib/segments";
 
 export const metadata: Metadata = { title: "Serviços" };
@@ -28,6 +29,7 @@ export default async function Page() {
             {missingPrice} serviço(s) sem preço. Enquanto estiver em branco, o cliente vê “preço no local”.
           </p>
         )}
+        <ImportServices existingNames={list.map((s) => s.name)} />
         <ul className="space-y-3">
           {list.map((s) => (
             <li key={s.id}><ServiceForm service={s} ex={ex} /></li>
