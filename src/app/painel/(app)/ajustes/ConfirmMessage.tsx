@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CONFIRM_TEXT_MAX, CONFIRM_VARIABLES, DEFAULT_CONFIRM_TEXT, SAMPLE_VARS, renderConfirm } from "@/lib/messages";
+import { useState } from "react";
+import { CONFIRM_VARIABLES, DEFAULT_CONFIRM_TEXT, SAMPLE_VARS, renderConfirm } from "@/lib/messages";
 import { getSegment } from "@/lib/segments";
 import type { Business } from "@/lib/types";
+import { MessageEditor } from "./MessageEditor";
 
 export type AutoInfo = "on" | "not_configured" | "no_plan";
 
@@ -11,19 +12,7 @@ export type AutoInfo = "on" | "not_configured" | "no_plan";
 export function ConfirmMessage({ business: b, auto }: { business: Business; auto: AutoInfo }) {
   const [enabled, setEnabled] = useState(b.whatsapp_confirm_enabled !== false);
   const [text, setText] = useState(b.whatsapp_confirm_text?.trim() ? b.whatsapp_confirm_text : DEFAULT_CONFIRM_TEXT);
-  const box = useRef<HTMLTextAreaElement>(null);
   const ready = b.whatsapp_confirm_enabled !== undefined; // banco já atualizado?
-
-  function insert(key: string) {
-    const el = box.current;
-    const tag = `{${key}}`;
-    if (!el) return setText((t) => t + tag);
-    const start = el.selectionStart ?? text.length;
-    const end = el.selectionEnd ?? text.length;
-    const next = (text.slice(0, start) + tag + text.slice(end)).slice(0, CONFIRM_TEXT_MAX);
-    setText(next);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(start + tag.length, start + tag.length); });
-  }
 
   return (
     <section className="card space-y-4">
@@ -43,28 +32,10 @@ export function ConfirmMessage({ business: b, auto }: { business: Business; auto
 
       {enabled && (
         <>
-          <div>
-            <label className="label" htmlFor="confirm-text">Mensagem</label>
-            <textarea
-              id="confirm-text" ref={box} name="whatsapp_confirm_text" rows={8} maxLength={CONFIRM_TEXT_MAX}
-              value={text} onChange={(e) => setText(e.target.value)} className="input font-normal"
-            />
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="hint mr-1">Inserir:</span>
-              {CONFIRM_VARIABLES.map(([key, label]) => (
-                <button key={key} type="button" onClick={() => insert(key)} title={label}
-                  className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs hover:border-navy">
-                  {label}
-                </button>
-              ))}
-              {text !== DEFAULT_CONFIRM_TEXT && (
-                <button type="button" onClick={() => setText(DEFAULT_CONFIRM_TEXT)} className="ml-auto text-xs font-medium text-coral underline">
-                  Voltar ao texto padrão
-                </button>
-              )}
-            </div>
-            <p className="hint mt-1">As palavras entre chaves, como {"{nome}"} e {"{hora}"}, viram os dados de cada cliente.</p>
-          </div>
+          <MessageEditor
+            id="confirm-text" name="whatsapp_confirm_text" value={text} onChange={setText}
+            defaultText={DEFAULT_CONFIRM_TEXT} variables={CONFIRM_VARIABLES}
+          />
           <div>
             <p className="label">Como o cliente vai receber (exemplo)</p>
             <pre className="whitespace-pre-wrap rounded-lg bg-paper px-3 py-2 font-sans text-sm text-slate-700">
@@ -73,7 +44,7 @@ export function ConfirmMessage({ business: b, auto }: { business: Business; auto
           </div>
           <div className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600">
             {auto === "on" ? (
-              <p>✅ <b>Envio automático ligado.</b> A mensagem sai sozinha pelo WhatsApp do Pontual. Quando o cliente não tem WhatsApp ou o envio falha, aparece o botão para mandar pelo seu.</p>
+              <p>✅ <b>Envio automático ligado.</b> A mensagem sai sozinha pelo WhatsApp do Pontual, com o texto padrão aprovado pelo WhatsApp e os dados do horário. O texto acima vale para o botão. Quando o cliente não tem WhatsApp ou o envio falha, aparece o botão para mandar pelo seu.</p>
             ) : auto === "no_plan" ? (
               <p>O envio automático não faz parte do seu plano. Depois de marcar um horário aparece o botão <b>Enviar confirmação</b>, que abre o seu WhatsApp com a mensagem pronta.</p>
             ) : (

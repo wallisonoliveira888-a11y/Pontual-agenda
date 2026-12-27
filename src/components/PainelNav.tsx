@@ -14,7 +14,7 @@ const ITEMS = [
   { href: "/painel/assinatura", label: "Plano" },
 ];
 
-export type NavModules = { stock?: boolean; reviews?: boolean; packages?: boolean; gallery?: boolean };
+export type NavModules = { stock?: boolean; reviews?: boolean; packages?: boolean; gallery?: boolean; reminders?: boolean };
 
 export function PainelNav({ modules = {} }: { modules?: NavModules }) {
   const path = usePathname();
@@ -29,6 +29,7 @@ export function PainelNav({ modules = {} }: { modules?: NavModules }) {
     if (item.href === "/painel/clientes") {
       return [
         item,
+        ...(modules.reminders ? [{ href: "/painel/lembretes", label: "Lembretes" }] : []),
         ...(modules.packages ? [{ href: "/painel/pacotes", label: "Pacotes" }] : []),
         ...(modules.reviews ? [{ href: "/painel/avaliacoes", label: "Avaliações" }] : []),
       ];

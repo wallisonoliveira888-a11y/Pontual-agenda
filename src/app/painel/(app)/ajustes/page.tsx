@@ -21,7 +21,7 @@ export default async function Page() {
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-navy">Ajustes</h1>
       <ShareLink link={link} businessName={business.name} />
-      <SettingsForm business={business} whatsappAuto={whatsappAuto} locked={lockedModules(business, modules).filter((m) => m !== "reports")} />
+      <SettingsForm business={business} whatsappAuto={whatsappAuto} link={link} locked={lockedModules(business, modules).filter((m) => m !== "reports")} />
     </div>
   );
 }

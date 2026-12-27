@@ -5,6 +5,7 @@ import { saveSettings } from "./actions";
 import type { Business } from "@/lib/types";
 import { formatPhone, moneyInputValue } from "@/lib/format";
 import { ConfirmMessage, type AutoInfo } from "./ConfirmMessage";
+import { ReminderSettings } from "./ReminderSettings";
 import Link from "next/link";
 import { MODULE_NAMES, planWith, type ModuleId } from "@/lib/plans";
 import { SEGMENTS, getSegment } from "@/lib/segments";
@@ -29,7 +30,7 @@ const MAX_DAYS = [7, 14, 21, 30, 45, 60, 90];
 const BUFFER = [0, 5, 10, 15, 20, 30];
 const STEP = [10, 15, 20, 30, 60];
 
-export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { business: Business; whatsappAuto: AutoInfo; locked?: ModuleId[] }) {
+export function SettingsForm({ business: b, whatsappAuto, link, locked = [] }: { business: Business; whatsappAuto: AutoInfo; link: string; locked?: ModuleId[] }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
   const isLocked = (m: ModuleId) => locked.includes(m);
   const seg = getSegment(b.business_type);
@@ -101,6 +102,13 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
       </section>
 
       <ConfirmMessage business={b} auto={whatsappAuto} />
+
+      {isLocked("reminders") ? (
+        <section className="card space-y-4">
+          <h2 className="font-semibold text-navy">Lembretes pelo WhatsApp</h2>
+          <Locked module="reminders" />
+        </section>
+      ) : b.reminder_enabled !== undefined && <ReminderSettings business={b} auto={whatsappAuto} link={link} />}
 
       <section className="card space-y-4">
         <h2 className="font-semibold text-navy">Regras de horário</h2>

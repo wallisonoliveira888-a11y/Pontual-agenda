@@ -5,7 +5,7 @@ export type PlanId = "basico" | "profissional" | "premium" | "rede";
 export type PeriodId = "mensal" | "trimestral" | "semestral" | "anual";
 
 /** Funções extras liberadas por plano (o resto do app vale para todos). */
-export type ModuleId = "finance" | "reviews" | "reports" | "commissions" | "sales" | "stock" | "packages" | "loyalty" | "gallery";
+export type ModuleId = "finance" | "reviews" | "reports" | "commissions" | "sales" | "stock" | "packages" | "loyalty" | "gallery" | "reminders";
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   finance: "Caixa, finalizar o dia e despesas/lucro",
@@ -17,6 +17,7 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   packages: "Pacotes e planos mensais",
   loyalty: "Programa de fidelidade",
   gallery: "Fotos de antes e depois no link",
+  reminders: "Lembretes pelo WhatsApp",
 };
 
 export const ALL_MODULES = Object.keys(MODULE_NAMES) as ModuleId[];
@@ -29,6 +30,8 @@ export type Plan = {
   maxProfessionals: number | null;
   /** Mensagens de WhatsApp por mês (0 = sem WhatsApp) */
   whatsappMessages: number;
+  /** Dessas, quantas podem ser de "volte a marcar" (a Meta cobra como marketing, perto de 9x mais caro) */
+  returnMessages: number;
   /** Funções extras incluídas */
   modules: ModuleId[];
   features: string[];
@@ -44,6 +47,7 @@ export const PLANS: Plan[] = [
     monthlyCents: 3900,
     maxProfessionals: 1,
     whatsappMessages: 0,
+    returnMessages: 0,
     modules: ["reviews", "gallery"],
     features: ["1 profissional", "Agenda e link de agendamento", "Fotos de antes e depois no link", "Cliente fixo e ficha do cliente", "Avaliação do atendimento", "Sem caixa, despesas e lucro", "Sem lembretes por WhatsApp"],
   },
@@ -53,8 +57,9 @@ export const PLANS: Plan[] = [
     monthlyCents: 8900,
     maxProfessionals: 3,
     whatsappMessages: 500,
-    modules: ["finance", "reviews", "reports", "commissions", "sales", "gallery"],
-    features: ["Até 3 profissionais", "500 mensagens de WhatsApp por mês", "Caixa, finalizar o dia, despesas e lucro", "Comissões, relatórios e venda de produtos", "Tudo do Básico"],
+    returnMessages: 50,
+    modules: ["finance", "reviews", "reports", "commissions", "sales", "gallery", "reminders"],
+    features: ["Até 3 profissionais", "500 mensagens de WhatsApp por mês", "Lembrete de horário e de retorno pelo WhatsApp", "Caixa, finalizar o dia, despesas e lucro", "Comissões, relatórios e venda de produtos", "Tudo do Básico"],
   },
   {
     id: "premium",
@@ -62,6 +67,7 @@ export const PLANS: Plan[] = [
     monthlyCents: 9900,
     maxProfessionals: 5,
     whatsappMessages: 1000,
+    returnMessages: 100,
     modules: ALL_MODULES,
     features: ["Até 5 profissionais", "1.000 mensagens de WhatsApp por mês", "Estoque, pacotes e planos, fidelidade", "Tudo do Profissional"],
     highlight: true,
@@ -72,6 +78,7 @@ export const PLANS: Plan[] = [
     monthlyCents: 19900,
     maxProfessionals: null,
     whatsappMessages: 3000,
+    returnMessages: 300,
     modules: ALL_MODULES,
     features: ["Profissionais ilimitados", "Mais de uma unidade", "3.000 mensagens de WhatsApp por mês"],
     contactOnly: true,
