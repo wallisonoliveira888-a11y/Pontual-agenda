@@ -5,6 +5,14 @@ import { requireBusiness } from "@/lib/owner";
 
 export type CustomerState = { error?: string; ok?: number } | undefined;
 
+/** Perdoa as faltas até agora: o cliente volta a agendar sem Pix antecipado. */
+export async function clearPrepay(formData: FormData) {
+  const { supabase, business } = await requireBusiness();
+  const id = String(formData.get("id"));
+  await supabase.from("customers").update({ prepay_cleared_at: new Date().toISOString() }).eq("id", id).eq("business_id", business.id);
+  revalidatePath(`/painel/clientes/${id}`);
+}
+
 export async function saveCustomer(_: CustomerState, formData: FormData): Promise<CustomerState> {
   const { supabase, business } = await requireBusiness();
   const id = String(formData.get("id"));

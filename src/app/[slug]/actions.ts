@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { sendConfirmation } from "@/lib/whatsapp";
 import type { PublicLoyalty } from "@/lib/loyalty";
 import { getSegment } from "@/lib/segments";
+import type { Prepay } from "@/lib/pix";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
@@ -31,7 +32,7 @@ export async function publicSlots(slug: string, date: string, serviceIds: string
 }
 
 export type BookResult =
-  | { ok: true; status: string; professional: string; startsAt: string; endsAt: string; services: string; priceCents: number | null; loyalty: PublicLoyalty | null }
+  | { ok: true; status: string; professional: string; startsAt: string; endsAt: string; services: string; priceCents: number | null; loyalty: PublicLoyalty | null; prepay: Prepay | null }
   | { ok: false; error: string };
 
 export async function bookAppointment(input: {
@@ -94,6 +95,7 @@ export async function bookAppointment(input: {
   return {
     ok: true,
     loyalty,
+    prepay: data.prepay ?? null,
     status: data.status,
     professional: data.professional,
     startsAt: data.starts_at,
@@ -101,4 +103,25 @@ export async function bookAppointment(input: {
     services: data.services,
     priceCents: data.price_cents,
   };
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+async function prepayCall(fn: "public_prepay" | "prepay_informed", slug: string, id: string): Promise<Prepay | null> {
+  if (!UUID.test(id)) return null;
+  const { supabase, business } = await getBusinessBySlug(slug);
+  if (!business) return null;
+  const { data, error } = await supabase.rpc(fn, { p_appointment_id: id });
+  const prepay = data as Prepay | null;
+  return error || prepay?.business_id !== business.id ? null : prepay;
+}
+
+/** Situação de uma reserva que espera o Pix (para quando o cliente volta do aplicativo do banco). */
+export async function getPrepay(slug: string, id: string) {
+  return prepayCall("public_prepay", slug, id);
+}
+
+/** Cliente avisou que fez o Pix: o dono confere e confirma na agenda. */
+export async function informPrepay(slug: string, id: string) {
+  return prepayCall("prepay_informed", slug, id);
 }

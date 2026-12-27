@@ -1,8 +1,10 @@
 "use client";
 
 import { stampDots } from "@/lib/loyalty";
-import { useState, useTransition } from "react";
-import { bookAppointment, publicSlots, type BookResult } from "./actions";
+import { useEffect, useState, useTransition } from "react";
+import { bookAppointment, getPrepay, publicSlots, type BookResult } from "./actions";
+import { PixPayment } from "./PixPayment";
+import type { Prepay } from "@/lib/pix";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
 import { formatDuration, formatMoney, whatsappLink } from "@/lib/format";
@@ -64,6 +66,7 @@ export function BookingFlow(props: {
   const [extra, setExtra] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Extract<BookResult, { ok: true }> | null>(null);
+  const [prepay, setPrepay] = useState<Prepay | null>(null);
   const [loadingSlots, startSlots] = useTransition();
   const [booking, startBooking] = useTransition();
 
@@ -73,6 +76,32 @@ export function BookingFlow(props: {
   const prof = props.professionals.find((p) => p.id === professionalId);
   const weekdays = prof ? prof.weekdays : props.openWeekdays;
   const days = Array.from({ length: Math.min(props.maxDays + 1, 60) }, (_, i) => addDays(props.today, i));
+
+  // Reserva esperando o Pix: continua aqui mesmo se o celular recarregar a página ao voltar do banco
+  const prepayKey = `pontual:pix:${props.slug}`;
+  const { slug } = props;
+  useEffect(() => {
+    let id: string | null = null;
+    try { id = localStorage.getItem(prepayKey); } catch {}
+    if (!id) return;
+    getPrepay(slug, id).then((p) => {
+      const open = p && new Date(p.starts_at) > new Date() && (p.status === "pending" || p.status === "confirmed" || p.prepay_status === "expired");
+      if (open) setPrepay(p);
+      if (!open || p.status === "confirmed") {
+        try { localStorage.removeItem(prepayKey); } catch {}
+      }
+    }).catch(() => {});
+  }, [slug, prepayKey]);
+
+  function restart() {
+    try { localStorage.removeItem(prepayKey); } catch {}
+    setPrepay(null);
+    setSelected([]);
+    setDate(null);
+    setTime(null);
+    setResult(null);
+    setStep("services");
+  }
 
   function pickDate(d: string) {
     setDate(d);
@@ -104,6 +133,11 @@ export function BookingFlow(props: {
         return;
       }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, phone })); } catch {}
+      if (r.prepay) {
+        try { localStorage.setItem(prepayKey, r.prepay.id); } catch {}
+        setPrepay(r.prepay);
+        return;
+      }
       setResult(r);
       setStep("done");
     });
@@ -112,6 +146,16 @@ export function BookingFlow(props: {
   const back = (to: Step) => (
     <button type="button" onClick={() => { setError(null); setStep(to); }} className="text-sm text-slate-500 hover:text-navy">‹ Voltar</button>
   );
+
+  // ---------------- Pix antecipado (cliente que já faltou) ----------------
+  if (prepay) {
+    return (
+      <PixPayment
+        key={prepay.id} slug={props.slug} initial={prepay} businessName={props.businessName}
+        businessPhone={props.businessPhone} timezone={props.timezone} customerName={name.trim()} onRestart={restart}
+      />
+    );
+  }
 
   // ---------------- Concluído ----------------
   if (step === "done" && result) {
@@ -153,7 +197,7 @@ export function BookingFlow(props: {
           )}
           <button
             type="button" className="text-sm text-slate-500 hover:text-navy"
-            onClick={() => { setSelected([]); setDate(null); setTime(null); setResult(null); setStep("services"); }}
+            onClick={restart}
           >
             Marcar outro horário
           </button>

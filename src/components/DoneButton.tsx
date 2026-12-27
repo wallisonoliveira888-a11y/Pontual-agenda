@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { concludeAppointment } from "@/app/painel/(app)/actions";
 import { PAYMENT_METHODS } from "@/lib/cash";
-import { moneyInputValue } from "@/lib/format";
+import { formatMoney, moneyInputValue } from "@/lib/format";
 
 /** Botão "Concluir" que pergunta como o cliente pagou. */
-export function DoneButton({ id, priceCents, packageLabel }: { id: string; priceCents: number | null; packageLabel?: string }) {
+export function DoneButton({ id, priceCents, packageLabel, prepaidCents }: { id: string; priceCents: number | null; packageLabel?: string; prepaidCents?: number | null }) {
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState(packageLabel ? "pacote" : "pix");
   const [paid, setPaid] = useState(packageLabel ? "0,00" : moneyInputValue(priceCents));
@@ -44,6 +44,7 @@ export function DoneButton({ id, priceCents, packageLabel }: { id: string; price
         <button className="btn-dark px-3 py-1.5 text-xs">Confirmar</button>
         <button type="button" className="text-xs text-slate-500" onClick={() => setOpen(false)}>Voltar</button>
       </div>
+      {prepaidCents ? <p className="hint">Já pagou {formatMoney(prepaidCents)} no Pix antes. Deixe no valor o total do atendimento.</p> : null}
       {method === "pacote" && <p className="hint">Usa 1 atendimento do pacote/plano. Coloque valor só se cobrou algo a mais.</p>}
     </form>
   );

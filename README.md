@@ -28,6 +28,7 @@ No ar (teste): https://pontual-agenda.vercel.app
 - **Finalizar o dia:** baixa em todos de uma vez (marca só quem faltou), forma de pagamento e valor; aviso ou trava para dias que ficaram sem finalizar.
 - **Caixa:** faturado por dia, semana e mês, por forma de pagamento e por profissional, com fechamento de caixa (troco, contado, diferença).
 - **Clientes:** lista com busca, visitas, faltas e quanto gastou; ficha com anotações, aniversário, histórico, serviço preferido e intervalo médio de volta.
+- **Pix antecipado para quem faltou:** a partir do número de faltas que o dono escolher, o link pede um Pix direto na chave dele e segura o horário até ele confirmar (`019_pix_antecipado.sql`).
 - **Despesas e lucro:** despesas avulsas e fixas (todo mês), lucro por dia, semana e mês e para onde foi o dinheiro.
 
 ## Tecnologia

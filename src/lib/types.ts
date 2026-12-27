@@ -50,6 +50,8 @@ export type Business = {
   packages_enabled?: boolean;
   // Fotos de antes e depois no link (migração 016)
   gallery_enabled?: boolean;
+  // Pix antecipado para quem faltou (migração 019; as regras ficam em prepay_rules, que não é pública)
+  prepay_enabled?: boolean;
 };
 
 export type GalleryPhoto = {
