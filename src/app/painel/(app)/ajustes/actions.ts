@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
 import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT } from "@/lib/messages";
 import { parseMoney } from "@/lib/format";
+import { PIX_KEY_TYPES, normalizePixKey, type PixKeyType } from "@/lib/pix";
 import { isSegmentId } from "@/lib/segments";
 
 export type ActionState = { error?: string; ok?: number } | undefined;
@@ -80,6 +81,54 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
   }
   const { error } = await supabase.from("businesses").update({ ...payload, ...finance, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
+  revalidatePath("/painel", "layout");
+  return { ok: Date.now() };
+}
+
+/** Pix antecipado para quem faltou: liga/desliga e regras do dono. */
+export async function savePrepay(formData: FormData): Promise<ActionState> {
+  const { supabase, business } = await requireBusiness();
+  if (business.prepay_enabled === undefined) return { error: "Falta rodar a atualização do banco (019) no Supabase." };
+  const fail = { error: "Não foi possível salvar. Tente de novo." };
+  if (formData.get("prepay_enabled") !== "on") {
+    const { error } = await supabase.from("businesses").update({ prepay_enabled: false }).eq("id", business.id);
+    if (error) return fail;
+    revalidatePath("/painel", "layout");
+    return { ok: Date.now() };
+  }
+
+  const keyType = String(formData.get("key_type")) as PixKeyType;
+  const type = PIX_KEY_TYPES.find((t) => t.value === keyType);
+  if (!type) return { error: "Escolha o tipo da chave Pix." };
+  const key = normalizePixKey(keyType, String(formData.get("pix_key") ?? ""));
+  if (!key) return { error: `Confira a chave Pix: não parece ${type.label.toLowerCase()} válido(a).` };
+  const holder = String(formData.get("holder_name") ?? "").trim().slice(0, 60);
+  if (holder.length < 2) return { error: "Escreva o nome de quem recebe o Pix, como aparece no banco." };
+  const faults = int(formData.get("fault_limit"));
+  if (!(faults >= 1 && faults <= 20)) return { error: "Escolha a partir de quantas faltas pedir o Pix." };
+  const hold = int(formData.get("hold_minutes"));
+  if (!(hold >= 5 && hold <= 1440)) return { error: "Escolha por quanto tempo guardar o horário." };
+
+  const charge = String(formData.get("charge"));
+  const rule: Record<string, unknown> = {
+    business_id: business.id, key_type: keyType, pix_key: key, holder_name: holder, fault_limit: faults, hold_minutes: hold,
+    reset_after_visit: formData.get("reset_after_visit") === "on",
+    note: String(formData.get("note") ?? "").trim().slice(0, 200) || null,
+    updated_at: new Date().toISOString(),
+  };
+  if (charge === "50" || charge === "100") {
+    rule.charge_mode = "percent";
+    rule.percent = Number(charge);
+  } else {
+    const cents = parseMoney(formData.get("amount"));
+    if (cents === null || Number.isNaN(cents) || cents < 100 || cents > 1000000) return { error: "Informe o valor do Pix (a partir de R$ 1,00)." };
+    rule.charge_mode = "fixed";
+    rule.amount_cents = cents;
+  }
+  const { error: ruleError } = await supabase.from("prepay_rules").upsert(rule);
+  if (ruleError) return fail;
+  const { error } = await supabase.from("businesses").update({ prepay_enabled: true }).eq("id", business.id);
+  if (error) return fail;
   revalidatePath("/painel", "layout");
   return { ok: Date.now() };
 }

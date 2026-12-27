@@ -22,7 +22,10 @@ export async function setAppointmentStatus(formData: FormData) {
   const id = String(formData.get("id"));
   const status = String(formData.get("status")) as (typeof STATUSES)[number];
   if (!STATUSES.includes(status)) return;
-  const patch = status === "done" ? { status } : { status, payment_method: null, paid_cents: null };
+  // Pedido com Pix antecipado: o dono recebeu o Pix ou resolveu aceitar sem ele
+  const prepay = String(formData.get("prepay") ?? "");
+  const withPrepay = status === "confirmed" && (prepay === "received" || prepay === "waived");
+  const patch = status === "done" ? { status } : { status, payment_method: null, paid_cents: null, ...(withPrepay ? { prepay_status: prepay } : {}) };
   // Aceitar um pedido do link manda a confirmação automática para o cliente
   const before = status === "confirmed"
     ? (await supabase
@@ -31,7 +34,10 @@ export async function setAppointmentStatus(formData: FormData) {
         .eq("id", id).eq("business_id", business.id)
         .maybeSingle<ApptForConfirm>()).data
     : null;
-  const { error } = await supabase.from("appointments").update(patch).eq("id", id).eq("business_id", business.id);
+  let update = supabase.from("appointments").update(patch).eq("id", id).eq("business_id", business.id);
+  // Se o prazo do Pix venceu enquanto a tela estava aberta, o horário pode já ser de outro cliente
+  if (withPrepay) update = update.eq("status", "pending");
+  const { error } = await update;
   if (!error && before?.status === "pending" && before.customers) {
     const c = before.customers;
     after(() => sendConfirmation({
