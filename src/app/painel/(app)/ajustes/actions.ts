@@ -79,6 +79,11 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     modules.reviews_public = formData.get("reviews_public") === "on";
     modules.google_review_url = url.slice(0, 300) || null;
   }
+  if (business.home_service_mode !== undefined) {
+    const home = String(formData.get("home_service_mode"));
+    if (!["off", "only", "both"].includes(home)) return { error: "Escolha como funciona o atendimento a domicílio." };
+    modules.home_service_mode = home;
+  }
   const { error } = await supabase.from("businesses").update({ ...payload, ...finance, ...confirm, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");

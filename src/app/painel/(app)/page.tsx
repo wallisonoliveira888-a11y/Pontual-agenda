@@ -12,6 +12,7 @@ import { SellButton, type SaleProduct } from "@/components/SellButton";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
 import { paymentLabel, revenueOf } from "@/lib/cash";
+import { mapsLink } from "@/lib/address";
 import { confirmVars, renderConfirm } from "@/lib/messages";
 
 export const metadata: Metadata = { title: "Agenda" };
@@ -27,6 +28,7 @@ type Appt = {
   paid_cents: number | null;
   payment_method: string | null;
   notes: string | null;
+  customer_address?: string | null;
   source: string;
   recurring_id: string | null;
   customer_id: string | null;
@@ -70,7 +72,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
   const reviewsOn = business.reviews_enabled === true;
-  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)${reviewsOn ? ", review_token" : ""}${business.prepay_enabled !== undefined ? ", prepay_status, prepay_cents, prepay_due_at" : ""}`;
+  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)${reviewsOn ? ", review_token" : ""}${business.prepay_enabled !== undefined ? ", prepay_status, prepay_cents, prepay_due_at" : ""}${business.home_service_mode !== undefined ? ", customer_address" : ""}`;
   const todayStart = localToDate(today, "00:00", tz).toISOString();
 
   // Tudo em paralelo: só os horários esperam a reserva dos clientes fixos.
@@ -283,6 +285,12 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       )}
                       {profs.length > 1 && <> · com {profName(a.professional_id)}</>}
                     </p>
+                    {a.customer_address && (
+                      <p className="mt-0.5 text-sm text-slate-700">
+                        🏠 {a.customer_address}{" "}
+                        <a href={mapsLink(a.customer_address)} target="_blank" rel="noreferrer" className="whitespace-nowrap font-medium text-sky-700 hover:underline">Abrir no mapa</a>
+                      </p>
+                    )}
                     {hasPhone && (
                       <p className="flex flex-wrap gap-x-4 gap-y-1">
                         <a href={whatsappLink(phone)} target="_blank" className="text-sm text-emerald-700 hover:underline">
@@ -295,7 +303,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                             href={whatsappLink(phone, renderConfirm(business.whatsapp_confirm_text, confirmVars({
                               customerName: a.customers?.name ?? "", startsAt: a.starts_at, timezone: tz,
                               services: a.services_label, professional: profName(a.professional_id),
-                              businessName: business.name, address: business.address, phone: business.phone,
+                              businessName: business.name, address: business.address, phone: business.phone, customerAddress: a.customer_address,
                             })))}
                           >
                             📩 Enviar confirmação

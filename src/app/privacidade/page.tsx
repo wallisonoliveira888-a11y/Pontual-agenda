@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact, LegalPage } from "@/components/LegalPage";
+import { PRIVACY_UPDATED_LABEL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Política de Privacidade" };
 
 export default function Page() {
   return (
-    <LegalPage title="Política de Privacidade">
+    <LegalPage title="Política de Privacidade" updated={PRIVACY_UPDATED_LABEL}>
       <div className="box">
         <p className="!mt-0">
           <strong>Resumo:</strong> o Pontual guarda só o necessário para a agenda funcionar. Não vendemos dados, não
@@ -37,6 +38,8 @@ export default function Page() {
       <h3>Quais dados</h3>
       <ul>
         <li>Seu nome e número de WhatsApp, que você informa ao marcar.</li>
+        <li>Se o atendimento for a domicílio: o endereço que você informar, usado para ir até você.</li>
+        <li>Outras informações que o link pedir para o atendimento, como veículo e placa em serviços automotivos.</li>
         <li>Os horários marcados, serviços, profissional, valores, faltas e comparecimentos.</li>
         <li>Informações que o estabelecimento anotar na sua ficha, como preferências de atendimento e data de aniversário (opcional).</li>
       </ul>
@@ -61,7 +64,7 @@ export default function Page() {
         com a gente <Contact /> e nós ajudamos a encaminhar o pedido.
       </p>
       <p>
-        Para facilitar a próxima marcação, seu nome e WhatsApp podem ficar salvos só no navegador do seu celular. Você pode
+        Para facilitar a próxima marcação, seu nome, WhatsApp e endereço (se você informou) podem ficar salvos só no navegador do seu celular. Você pode
         apagar isso limpando os dados do navegador.
       </p>
 
@@ -96,6 +99,7 @@ export default function Page() {
         <li><strong>Vercel</strong>: hospedagem do site.</li>
         <li><strong>Mercado Pago</strong>: pagamento da assinatura dos estabelecimentos.</li>
         <li><strong>Meta (WhatsApp)</strong>: envio das mensagens de WhatsApp, quando ligadas.</li>
+        <li><strong>Google Maps</strong>: recebe o endereço do atendimento a domicílio só quando o estabelecimento toca em &quot;Abrir no mapa&quot;.</li>
       </ul>
       <p>
         Também podemos compartilhar dados quando a lei ou uma ordem judicial exigir. Alguns desses fornecedores guardam

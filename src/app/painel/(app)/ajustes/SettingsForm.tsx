@@ -100,6 +100,26 @@ export function SettingsForm({ business: b, whatsappAuto, locked = [] }: { busin
         </label>
       </section>
 
+      {b.home_service_mode !== undefined && (
+        <section className="card space-y-3">
+          <div>
+            <h2 className="font-semibold text-navy">Atendimento a domicílio</h2>
+            <p className="text-sm text-slate-500">Você vai até o cliente? O link pede o endereço e ele aparece no horário, na sua agenda, com atalho para o mapa.</p>
+          </div>
+          {[
+            ["off", "Não atendo a domicílio", "O link não pede endereço."],
+            ["only", "Só atendo a domicílio", "Todo cliente precisa informar o endereço para agendar."],
+            ["both", "Atendo no local e a domicílio", "O cliente escolhe. Só informa o endereço se quiser que você vá até ele."],
+          ].map(([value, title, desc]) => (
+            <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+              <input type="radio" name="home_service_mode" value={value} defaultChecked={b.home_service_mode === value} className="mt-1 accent-coral" />
+              <span><span className="block text-sm font-semibold">{title}</span><span className="text-sm text-slate-500">{desc}</span></span>
+            </label>
+          ))}
+          <p className="hint">O tempo para chegar até o cliente não é calculado. Se precisar, aumente o intervalo entre clientes logo abaixo.</p>
+        </section>
+      )}
+
       <ConfirmMessage business={b} auto={whatsappAuto} />
 
       <section className="card space-y-4">

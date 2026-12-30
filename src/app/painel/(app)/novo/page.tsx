@@ -25,6 +25,7 @@ export default async function Page({ searchParams }: PageProps<"/painel/novo">) 
         professionals={(professionals ?? []).map((p) => ({ id: p.id, name: p.name }))}
         initialDate={date}
         notesExample={getSegment(business.business_type).ex.notes}
+        askAddress={(business.home_service_mode ?? "off") !== "off"}
         initialName={typeof nome === "string" ? nome : ""}
         initialPhone={typeof tel === "string" ? tel : ""}
       />
