@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, TERMS_UPDATED_LABEL } from "@/lib/legal";
 
-export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
+export function LegalPage({ title, updated = TERMS_UPDATED_LABEL, children }: { title: string; updated?: string; children: React.ReactNode }) {
   return (
     <main className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-5 py-5">
@@ -16,7 +16,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
       </header>
       <article className="legal mx-auto w-full max-w-3xl px-5 pb-16">
         <h1 className="text-3xl font-bold text-navy">{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">Última atualização: {TERMS_UPDATED_LABEL}</p>
+        <p className="mt-1 text-sm text-slate-500">Última atualização: {updated}</p>
         {children}
       </article>
     </main>

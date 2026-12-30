@@ -65,6 +65,8 @@ export type ConfirmInput = {
   startsAt: string;
   services: string;
   professional: string;
+  /** Endereço do cliente, no atendimento a domicílio */
+  customerAddress?: string | null;
 };
 
 export type SendResult = "sent" | "off" | "not_configured" | "no_phone" | "no_quota" | "failed";
@@ -108,6 +110,7 @@ export async function sendConfirmation(input: ConfirmInput): Promise<SendResult>
       businessName: b.name,
       address: b.address,
       phone: b.phone,
+      customerAddress: input.customerAddress,
     }));
 
     const version = process.env.WHATSAPP_API_VERSION || "v23.0";

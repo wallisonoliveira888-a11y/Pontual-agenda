@@ -3,6 +3,7 @@
 // precisará aceitar de novo ao abrir o painel.
 export const TERMS_VERSION = "2026-12-11";
 export const TERMS_UPDATED_LABEL = "11 de dezembro de 2026";
+export const PRIVACY_UPDATED_LABEL = "30 de dezembro de 2026";
 
 // Contato para dúvidas e pedidos sobre dados pessoais (LGPD).
 // Configure na Vercel: NEXT_PUBLIC_CONTACT_EMAIL e/ou NEXT_PUBLIC_CONTACT_WHATSAPP.

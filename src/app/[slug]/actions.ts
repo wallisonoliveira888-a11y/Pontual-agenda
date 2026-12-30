@@ -9,6 +9,7 @@ import { sendConfirmation } from "@/lib/whatsapp";
 import type { PublicLoyalty } from "@/lib/loyalty";
 import { getSegment } from "@/lib/segments";
 import type { Prepay } from "@/lib/pix";
+import { cleanAddress } from "@/lib/address";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function publicSlots(slug: string, date: string, serviceIds: string[], professionalId: string | null) {
@@ -45,6 +46,8 @@ export async function bookAppointment(input: {
   phone: string;
   /** Resposta da pergunta a mais do ramo (ex.: veículo e placa) */
   extra?: string;
+  /** Endereço do cliente, quando ele quer o atendimento a domicílio */
+  address?: string;
 }): Promise<BookResult> {
   const { supabase, business } = await getBusinessBySlug(input.slug);
   if (!business) return { ok: false, error: "Estabelecimento não encontrado." };
@@ -54,13 +57,20 @@ export async function bookAppointment(input: {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
     return { ok: false, error: "Escolha um horário." };
   }
-  const { data, error } = await supabase.rpc("book_appointment", {
+  // Atendimento a domicílio: o dono liga em Ajustes (só a domicílio, ou o cliente escolhe)
+  const homeMode = business.home_service_mode ?? "off";
+  const atHome = homeMode === "only" || (homeMode === "both" && input.address !== undefined);
+  const address = atHome ? cleanAddress(input.address) : null;
+  if (atHome && !address) return { ok: false, error: "Informe o endereço completo, com número e bairro." };
+
+  const { data, error } = await supabase.rpc(address ? "book_appointment_home" : "book_appointment", {
     p_slug: business.slug,
     p_professional_id: input.professionalId,
     p_service_ids: input.serviceIds,
     p_starts_at: localToDate(input.date, input.time, business.timezone).toISOString(),
     p_name: input.name,
     p_phone: input.phone,
+    ...(address ? { p_address: address } : {}),
   });
   if (error) return { ok: false, error: error.message };
   // Pergunta a mais do ramo (ex.: veículo e placa): vai para a observação do horário, que aparece na agenda
@@ -68,9 +78,10 @@ export async function bookAppointment(input: {
   const extra = (input.extra ?? "").trim().slice(0, 120);
   if (extraQ && extra && data?.id) {
     try {
-      await createAdminClient().from("appointments")
+      const { error: notesError } = await createAdminClient().from("appointments")
         .update({ notes: `${extraQ.notePrefix}: ${extra}` })
         .eq("id", data.id).eq("business_id", business.id);
+      if (notesError) console.error("Agendamento: não gravou a observação do ramo", notesError.message);
     } catch {
       // sem a chave de serviço o horário fica marcado do mesmo jeito, só sem a observação
     }
@@ -86,6 +97,7 @@ export async function bookAppointment(input: {
       startsAt: data.starts_at,
       services: data.services,
       professional: data.professional,
+      customerAddress: address,
     }));
   }
   // Cartão fidelidade do cliente (se o estabelecimento usa)

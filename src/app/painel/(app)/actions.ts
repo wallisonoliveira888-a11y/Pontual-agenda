@@ -13,6 +13,7 @@ type ApptForConfirm = {
   services_label: string;
   customers: { name: string; phone: string } | null;
   professionals: { name: string } | null;
+  customer_address?: string | null;
 };
 
 const STATUSES = ["pending", "confirmed", "done", "no_show", "cancelled"] as const;
@@ -30,7 +31,7 @@ export async function setAppointmentStatus(formData: FormData) {
   const before = status === "confirmed"
     ? (await supabase
         .from("appointments")
-        .select("status, starts_at, services_label, customers(name, phone), professionals(name)")
+        .select(`status, starts_at, services_label, customers(name, phone), professionals(name)${business.home_service_mode !== undefined ? ", customer_address" : ""}`)
         .eq("id", id).eq("business_id", business.id)
         .maybeSingle<ApptForConfirm>()).data
     : null;
@@ -43,6 +44,7 @@ export async function setAppointmentStatus(formData: FormData) {
     after(() => sendConfirmation({
       business, appointmentId: id, customerName: c.name, phone: c.phone,
       startsAt: before.starts_at, services: before.services_label, professional: before.professionals?.name ?? "",
+      customerAddress: before.customer_address,
     }));
   }
   revalidatePath("/painel");
