@@ -29,7 +29,7 @@ export default async function Page() {
       {business.prepay_enabled !== undefined && (
         <PrepaySettings enabled={business.prepay_enabled} rules={prepayRules} hasPhone={Boolean(business.phone)} />
       )}
-      <SettingsForm business={business} whatsappAuto={whatsappAuto} locked={lockedModules(business, modules).filter((m) => m !== "reports")} />
+      <SettingsForm business={business} whatsappAuto={whatsappAuto} link={link} locked={lockedModules(business, modules).filter((m) => m !== "reports")} />
     </div>
   );
 }

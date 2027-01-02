@@ -22,12 +22,13 @@ export async function saveCustomer(_: CustomerState, formData: FormData): Promis
   if (!name) return { error: "Informe o nome." };
   if (digits && (digits.length < 10 || digits.length > 13)) return { error: "Telefone inválido. Use DDD + número." };
 
-  const patch: Record<string, string | null> = {
+  const patch: Record<string, string | boolean | null> = {
     name,
     notes: String(formData.get("notes") ?? "").trim() || null,
     birthday: /^\d{4}-\d{2}-\d{2}$/.test(birthday) ? birthday : null,
   };
   if (digits) patch.phone = digits;
+  if (formData.get("has_no_reminders")) patch.no_reminders = formData.get("no_reminders") === "on";
   const { error } = await supabase.from("customers").update(patch).eq("id", id).eq("business_id", business.id);
   if (error) {
     if (error.code === "23505") return { error: "Já existe outro cliente com esse telefone." };

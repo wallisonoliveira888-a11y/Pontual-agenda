@@ -50,6 +50,13 @@ export type Business = {
   google_review_url?: string | null;
   // Pacotes e planos mensais (migração 015)
   packages_enabled?: boolean;
+  // Lembretes pelo WhatsApp (migração 017)
+  reminder_enabled?: boolean;
+  reminder_minutes?: number[];
+  reminder_text?: string | null;
+  return_enabled?: boolean;
+  return_days?: number;
+  return_text?: string | null;
   // Fotos de antes e depois no link (migração 016)
   gallery_enabled?: boolean;
   // Pix antecipado para quem faltou (migração 019; as regras ficam em prepay_rules, que não é pública)

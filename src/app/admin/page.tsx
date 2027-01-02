@@ -42,7 +42,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold text-navy">Estabelecimentos e assinaturas</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-navy">Estabelecimentos e assinaturas</h1>
+        <Link href="/admin/whatsapp" className="btn-ghost px-3 py-1.5 text-xs">WhatsApp do Pontual</Link>
+      </div>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Cadastrados" value={rows.length} />

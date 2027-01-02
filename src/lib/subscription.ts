@@ -71,6 +71,7 @@ const MODULE_COLUMN: Partial<Record<ModuleId, keyof Business>> = {
   packages: "packages_enabled",
   loyalty: "loyalty_enabled",
   gallery: "gallery_enabled",
+  reminders: "reminder_enabled",
 };
 
 /**
@@ -82,6 +83,7 @@ export function applyPlan<B extends Business>(business: B, allowed: Set<ModuleId
   for (const [module, column] of Object.entries(MODULE_COLUMN)) {
     if (!allowed.has(module as ModuleId) && out[column] !== undefined) out[column] = false;
   }
+  if (!allowed.has("reminders") && out.return_enabled !== undefined) out.return_enabled = false;
   if (!allowed.has("finance")) {
     out.cash_closing_enabled = false;
     out.expenses_enabled = false;

@@ -212,7 +212,7 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
 
       <section className="card">
         <h2 className="mb-3 font-semibold text-navy">Ficha</h2>
-        <CustomerForm id={c.id} name={c.name} phone={hasPhone ? c.phone : ""} notes={c.notes ?? ""} birthday={c.birthday ?? ""} ex={getSegment(business.business_type).ex} />
+        <CustomerForm id={c.id} name={c.name} phone={hasPhone ? c.phone : ""} notes={c.notes ?? ""} birthday={c.birthday ?? ""} noReminders={typeof c.no_reminders === "boolean" ? c.no_reminders : undefined} ex={getSegment(business.business_type).ex} />
       </section>
 
       <section className="space-y-2">

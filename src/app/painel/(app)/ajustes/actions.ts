@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireBusiness } from "@/lib/owner";
-import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT } from "@/lib/messages";
+import { CONFIRM_TEXT_MAX, DEFAULT_CONFIRM_TEXT, DEFAULT_REMINDER_TEXT, DEFAULT_RETURN_TEXT } from "@/lib/messages";
 import { parseMoney } from "@/lib/format";
 import { PIX_KEY_TYPES, normalizePixKey, type PixKeyType } from "@/lib/pix";
 import { isSegmentId } from "@/lib/segments";
@@ -51,6 +51,28 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     // Texto padrão fica guardado como "vazio", assim melhorias no padrão chegam para todo mundo
     confirm.whatsapp_confirm_text = !text || text === DEFAULT_CONFIRM_TEXT ? null : text;
   }
+  // Lembretes pelo WhatsApp (migração 017). Desligado: guarda os tempos e textos como estavam
+  const reminders: Record<string, unknown> = {};
+  if (business.reminder_enabled !== undefined && modules_.has("reminders")) {
+    const message = (field: string, standard: string) => {
+      const text = String(formData.get(field) ?? "").replace(/\r\n/g, "\n").trim().slice(0, CONFIRM_TEXT_MAX);
+      return !text || text === standard ? null : text;
+    };
+    reminders.reminder_enabled = formData.get("reminder_enabled") === "on";
+    if (reminders.reminder_enabled) {
+      const minutes = [...new Set(formData.getAll("reminder_minutes").filter(Boolean).map(int))];
+      if (!minutes.length || minutes.some((m) => !(m >= 15 && m <= 2880))) return { error: "Escolha quando lembrar o cliente." };
+      reminders.reminder_minutes = minutes;
+      reminders.reminder_text = message("reminder_text", DEFAULT_REMINDER_TEXT);
+    }
+    reminders.return_enabled = formData.get("return_enabled") === "on";
+    if (reminders.return_enabled) {
+      const days = int(formData.get("return_days"));
+      if (!(days >= 5 && days <= 365)) return { error: "Escolha depois de quantos dias chamar o cliente." };
+      reminders.return_days = days;
+      reminders.return_text = message("return_text", DEFAULT_RETURN_TEXT);
+    }
+  }
   // Módulos opcionais: só grava se o banco já tem a coluna (migração rodada)
   const modules: Record<string, unknown> = {};
   if (business.commissions_enabled !== undefined && modules_.has("commissions")) modules.commissions_enabled = formData.get("commissions_enabled") === "on";
@@ -84,7 +106,7 @@ export async function saveSettings(_: ActionState, formData: FormData): Promise<
     if (!["off", "only", "both"].includes(home)) return { error: "Escolha como funciona o atendimento a domicílio." };
     modules.home_service_mode = home;
   }
-  const { error } = await supabase.from("businesses").update({ ...payload, ...finance, ...confirm, ...modules }).eq("id", business.id);
+  const { error } = await supabase.from("businesses").update({ ...payload, ...finance, ...confirm, ...reminders, ...modules }).eq("id", business.id);
   if (error) return { error: "Não foi possível salvar. Confira os valores." };
   revalidatePath("/painel", "layout");
   return { ok: Date.now() };

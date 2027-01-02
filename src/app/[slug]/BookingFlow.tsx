@@ -420,7 +420,7 @@ export function BookingFlow(props: {
       </button>
       <p className="text-center text-xs text-slate-500">
         Ao confirmar, você concorda que {props.businessName} use seu nome{place === "home" ? ", WhatsApp e endereço" : " e WhatsApp"} para cuidar deste agendamento e
-        falar com você sobre ele. Veja a{" "}
+        mandar mensagens sobre ele, como confirmação e lembretes. Veja a{" "}
         <a href="/privacidade#clientes" target="_blank" className="underline">Política de Privacidade</a>.
       </p>
     </div>

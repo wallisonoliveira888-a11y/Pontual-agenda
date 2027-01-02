@@ -13,7 +13,9 @@ import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
 import { paymentLabel, revenueOf } from "@/lib/cash";
 import { mapsLink } from "@/lib/address";
-import { confirmVars, renderConfirm } from "@/lib/messages";
+import { confirmVars, renderConfirm, renderReminder } from "@/lib/messages";
+import { ReminderButton } from "@/components/ReminderButton";
+import { remindedAppointments } from "@/lib/reminded";
 
 export const metadata: Metadata = { title: "Agenda" };
 
@@ -32,7 +34,7 @@ type Appt = {
   source: string;
   recurring_id: string | null;
   customer_id: string | null;
-  customers: { name: string; phone: string } | null;
+  customers: { name: string; phone: string; no_reminders?: boolean } | null;
   review_token?: string;
   prepay_status?: "awaiting" | "informed" | "received" | "waived" | "expired" | null;
   prepay_cents?: number | null;
@@ -72,7 +74,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
   const reviewsOn = business.reviews_enabled === true;
-  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone)${reviewsOn ? ", review_token" : ""}${business.prepay_enabled !== undefined ? ", prepay_status, prepay_cents, prepay_due_at" : ""}${business.home_service_mode !== undefined ? ", customer_address" : ""}`;
+  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone${business.reminder_enabled ? ", no_reminders" : ""})${reviewsOn ? ", review_token" : ""}${business.prepay_enabled !== undefined ? ", prepay_status, prepay_cents, prepay_due_at" : ""}${business.home_service_mode !== undefined ? ", customer_address" : ""}`;
   const todayStart = localToDate(today, "00:00", tz).toISOString();
 
   // Tudo em paralelo: só os horários esperam a reserva dos clientes fixos.
@@ -126,6 +128,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
       ])
     : [{ data: [] }, ""];
   const ratingOf = (id: string) => ((reviewRows ?? []) as { appointment_id: string; rating: number }[]).find((r) => r.appointment_id === id)?.rating;
+  const reminded = await remindedAppointments(supabase, business.reminder_enabled, (appts ?? []).filter((a) => a.status === "confirmed").map((a) => a.id));
   const packages = await activePackagesFor(supabase, business.packages_enabled, (appts ?? []).map((a) => a.customer_id));
   const pkgOf = (cid: string | null) => (cid ? packages.get(cid)?.[0] : undefined);
   const loyalty = await loyaltyFor(supabase, business.loyalty_enabled, (appts ?? []).map((a) => a.customer_id));
@@ -308,6 +311,16 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                           >
                             📩 Enviar confirmação
                           </a>
+                        )}
+                        {business.reminder_enabled && !a.customers?.no_reminders && a.status === "confirmed" && new Date(a.starts_at) > new Date() && (
+                          <ReminderButton
+                            kind="appointment" id={a.id} done={reminded.has(a.id)}
+                            href={whatsappLink(phone, renderReminder(business.reminder_text, confirmVars({
+                              customerName: a.customers?.name ?? "", startsAt: a.starts_at, timezone: tz,
+                              services: a.services_label, professional: profName(a.professional_id),
+                              businessName: business.name, address: business.address, phone: business.phone, customerAddress: a.customer_address,
+                            })))}
+                          />
                         )}
                         {reviewsOn && a.status === "done" && a.review_token && (
                           ratingOf(a.id) ? (

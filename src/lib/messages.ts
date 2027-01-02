@@ -72,15 +72,19 @@ export function confirmVars(input: {
   };
 }
 
-/** Troca {nome}, {data}... pelo valor. Linha com um dado que não existe (ex.: sem endereço cadastrado) some. */
 export function renderConfirm(template: string | null | undefined, vars: ConfirmVars): string {
   let text = template?.trim() ? template : DEFAULT_CONFIRM_TEXT;
   // A domicílio, o cliente confere o endereço na mensagem mesmo se o texto do dono não tiver {endereco}
   if (vars.domicilio && !/\{(endere[cç]o|domic[ií]lio)\}/i.test(text)) text += "\n\n🏠 Atendimento no seu endereço: {domicilio}";
+  return renderText(text, vars);
+}
+
+/** Troca {nome}, {data}... pelo valor. Linha com um dado que não existe (ex.: sem endereço cadastrado) some. */
+export function renderText(text: string, vars: Record<string, string | undefined>): string {
   const lines = text.split("\n").map((line) => {
     let emptied = false;
     const out = line.replace(/\{([\p{L}\w]+)\}/gu, (all, key: string) => {
-      const k = key.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") as keyof ConfirmVars;
+      const k = key.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
       if (!(k in vars)) return all;
       if (!vars[k]) emptied = true;
       return vars[k] ?? "";
@@ -101,3 +105,50 @@ export const SAMPLE_VARS: ConfirmVars = {
   endereco: "Rua das Flores, 100",
   telefone: "(41) 99999-9999",
 };
+
+// --- Lembretes (Ajustes > Lembretes pelo WhatsApp) ---
+
+export const DEFAULT_REMINDER_TEXT = [
+  "Olá, {nome}! ⏰ Passando para lembrar do seu horário.",
+  "",
+  "📅 {data} às {hora}",
+  "{servico} com {profissional}",
+  "📍 {estabelecimento}",
+  "",
+  "Se não puder vir, me avise por aqui. Até já!",
+].join("\n");
+
+export const DEFAULT_RETURN_TEXT = [
+  "Olá, {nome}! Já faz {dias} dias desde a sua última visita na {estabelecimento}. 😊",
+  "",
+  "Que tal marcar o próximo horário? É só escolher aqui:",
+  "{link}",
+].join("\n");
+
+export const RETURN_VARIABLES = [
+  ["nome", "Nome do cliente"],
+  ["dias", "Dias sem vir"],
+  ["estabelecimento", "Nome do estabelecimento"],
+  ["link", "Link para agendar"],
+  ["telefone", "WhatsApp do estabelecimento"],
+] as const;
+
+export type ReturnVars = { nome: string; dias: string; estabelecimento: string; link: string; telefone: string };
+
+export function returnVars(input: { customerName: string; days: number; businessName: string; link: string; phone: string | null }): ReturnVars {
+  return {
+    nome: input.customerName.trim().split(/\s+/)[0] ?? "",
+    dias: String(input.days),
+    estabelecimento: input.businessName,
+    link: input.link,
+    telefone: formatPhone(input.phone),
+  };
+}
+
+export function renderReminder(template: string | null | undefined, vars: ConfirmVars): string {
+  return renderText(template?.trim() ? template : DEFAULT_REMINDER_TEXT, vars);
+}
+
+export function renderReturn(template: string | null | undefined, vars: ReturnVars): string {
+  return renderText(template?.trim() ? template : DEFAULT_RETURN_TEXT, vars);
+}
