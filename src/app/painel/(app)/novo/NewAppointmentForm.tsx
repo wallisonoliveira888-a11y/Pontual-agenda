@@ -6,6 +6,7 @@ import { createOwnerAppointment, ownerSlots, searchCustomers, type Booked, type 
 import { getContactsManager, normalizeContactPhone, pickBestPhone } from "@/lib/contacts";
 import type { SavedContact } from "@/lib/vcard";
 import { savedContactsCount, searchSavedContacts, subscribeContacts } from "@/lib/savedContacts";
+import { ADDRESS_MAX } from "@/lib/address";
 import type { Combo, Service } from "@/lib/types";
 import { summarize } from "@/lib/slots";
 import { formatDuration, formatMoney, formatPhone, whatsappLink } from "@/lib/format";
@@ -28,13 +29,15 @@ export function NewAppointmentForm(props: {
   notesExample?: string;
   initialName?: string;
   initialPhone?: string;
+  /** Atendimento a domicílio ligado em Ajustes */
+  askAddress?: boolean;
 }) {
   const [state, action, pending] = useActionState(createOwnerAppointment, undefined);
   const [selected, setSelected] = useState<string[]>([]);
   const [professionalId, setProfessionalId] = useState(props.professionals[0]?.id ?? "");
   const [date, setDate] = useState(props.initialDate);
   const [time, setTime] = useState("");
-  const [client, setClient] = useState({ name: props.initialName ?? "", phone: props.initialPhone ?? "", notes: "" });
+  const [client, setClient] = useState({ name: props.initialName ?? "", phone: props.initialPhone ?? "", notes: "", address: "" });
   const [slots, setSlots] = useState<string[] | null>(null);
   const [loading, startLoading] = useTransition();
   // Busca nos clientes já atendidos + lista de contatos do celular
@@ -236,6 +239,16 @@ export function NewAppointmentForm(props: {
         </div>
       </section>
 
+      {props.askAddress && (
+        <section className="card">
+          <label className="label" htmlFor="cliente-endereco">Endereço do atendimento a domicílio (opcional)</label>
+          <textarea
+            id="cliente-endereco" name="address" rows={2} maxLength={ADDRESS_MAX} className="input" placeholder="Rua, número, bairro, cidade"
+            value={client.address} onChange={(e) => { const address = e.target.value; setClient((c) => ({ ...c, address })); }}
+          />
+        </section>
+      )}
+
       <section className="card space-y-3">
         <label className="label">Observação (opcional)</label>
         <input name="notes" className="input" placeholder={`Ex.: ${props.notesExample ?? "prefere chegar 10 min antes"}`} value={client.notes} onChange={(e) => { const notes = e.target.value; setClient((c) => ({ ...c, notes })); }} />
@@ -262,6 +275,7 @@ function BookedCard({ booked: b }: { booked: Booked }) {
     <div className="space-y-4">
       <section className="card space-y-3">
         <p className="text-lg font-semibold text-navy">Horário marcado ✓</p>
+        {b.addressFailed && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">O horário ficou marcado, mas o endereço não foi salvo. Anote o endereço em outro lugar.</p>}
 
         {!b.confirmEnabled ? (
           <p className="text-sm text-slate-500">A confirmação pelo WhatsApp está desligada em Ajustes.</p>

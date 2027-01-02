@@ -5,6 +5,7 @@ import { requireBusiness } from "@/lib/owner";
 import { dateKey, dayLabel, daysSince, sinceLabel, timeLabel, weekdayName } from "@/lib/time";
 import { formatMoney, formatPhone, whatsappLink } from "@/lib/format";
 import { paymentLabel, revenueOf } from "@/lib/cash";
+import { clearPrepay } from "../actions";
 import { CustomerForm } from "./CustomerForm";
 import { loyaltyFor, stampDots } from "@/lib/loyalty";
 import { redeemLoyalty, undoRedeem } from "../../actions";
@@ -35,6 +36,14 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
     supabase.from("professionals").select("id, name").eq("business_id", business.id),
   ]);
   if (!c) notFound();
+  // Pix antecipado: este cliente já faltou o bastante para precisar pagar antes?
+  const [{ data: faults }, { data: prepayRule }] = business.prepay_enabled
+    ? await Promise.all([
+        supabase.rpc("prepay_faults", { p_customer_id: c.id }),
+        supabase.from("prepay_rules").select("fault_limit").eq("business_id", business.id).maybeSingle<{ fault_limit: number }>(),
+      ])
+    : [{ data: 0 }, { data: null }];
+  const needsPrepay = prepayRule !== null && Number(faults ?? 0) >= prepayRule.fault_limit;
   const loyaltyOn = business.loyalty_enabled === true;
   const [loyalty, { data: redemptions }] = loyaltyOn
     ? await Promise.all([
@@ -92,6 +101,13 @@ export default async function Page({ params }: PageProps<"/painel/clientes/[id]"
         <div className="card p-3"><p className="text-xl font-bold text-navy">{sinceLast === null ? "-" : sinceLabel(sinceLast)}</p><p className="hint">última visita</p></div>
         <div className="card p-3"><p className={`text-xl font-bold ${noShows ? "text-red-600" : "text-navy"}`}>{noShows}</p><p className="hint">faltas</p></div>
       </div>
+      {needsPrepay && (
+        <form action={clearPrepay} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <input type="hidden" name="id" value={c.id} />
+          <span>Faltou {faults} {faults === 1 ? "vez" : "vezes"}: precisa fazer um Pix para marcar pelo link.</span>
+          <button className="btn-ghost px-3 py-1.5 text-xs">Liberar do Pix</button>
+        </form>
+      )}
       {(favorite || avgGap) && (
         <p className="text-sm text-slate-600">
           {favorite && <>Costuma fazer <b>{favorite}</b>. </>}

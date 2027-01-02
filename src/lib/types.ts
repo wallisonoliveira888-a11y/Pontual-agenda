@@ -7,6 +7,8 @@ export type DaySchedule = {
 };
 export type Schedule = Record<string, DaySchedule>;
 
+export type HomeServiceMode = "off" | "only" | "both";
+
 export type Business = {
   id: string;
   owner_id: string;
@@ -57,6 +59,10 @@ export type Business = {
   return_text?: string | null;
   // Fotos de antes e depois no link (migração 016)
   gallery_enabled?: boolean;
+  // Pix antecipado para quem faltou (migração 019; as regras ficam em prepay_rules, que não é pública)
+  prepay_enabled?: boolean;
+  // Atendimento a domicílio (migração 020): desligado, só a domicílio, ou o cliente escolhe
+  home_service_mode?: HomeServiceMode;
 };
 
 export type GalleryPhoto = {

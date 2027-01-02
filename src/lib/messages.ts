@@ -38,6 +38,8 @@ export type ConfirmVars = {
   estabelecimento: string;
   endereco: string;
   telefone: string;
+  /** Endereço do cliente, quando o atendimento é a domicílio */
+  domicilio?: string;
 };
 
 /** Monta as variáveis a partir de um agendamento. */
@@ -50,6 +52,8 @@ export function confirmVars(input: {
   businessName: string;
   address: string | null;
   phone: string | null;
+  /** Atendimento a domicílio: {endereco} passa a ser o do cliente */
+  customerAddress?: string | null;
 }): ConfirmVars {
   const start = new Date(input.startsAt);
   const key = dateKey(start, input.timezone);
@@ -62,24 +66,28 @@ export function confirmVars(input: {
     servico: input.services,
     profissional: input.professional,
     estabelecimento: input.businessName,
-    endereco: input.address ?? "",
+    endereco: input.customerAddress || (input.address ?? ""),
     telefone: formatPhone(input.phone),
+    domicilio: input.customerAddress ?? "",
   };
 }
 
 export function renderConfirm(template: string | null | undefined, vars: ConfirmVars): string {
-  return renderText(template?.trim() ? template : DEFAULT_CONFIRM_TEXT, vars);
+  let text = template?.trim() ? template : DEFAULT_CONFIRM_TEXT;
+  // A domicílio, o cliente confere o endereço na mensagem mesmo se o texto do dono não tiver {endereco}
+  if (vars.domicilio && !/\{(endere[cç]o|domic[ií]lio)\}/i.test(text)) text += "\n\n🏠 Atendimento no seu endereço: {domicilio}";
+  return renderText(text, vars);
 }
 
 /** Troca {nome}, {data}... pelo valor. Linha com um dado que não existe (ex.: sem endereço cadastrado) some. */
-export function renderText(text: string, vars: Record<string, string>): string {
+export function renderText(text: string, vars: Record<string, string | undefined>): string {
   const lines = text.split("\n").map((line) => {
     let emptied = false;
     const out = line.replace(/\{([\p{L}\w]+)\}/gu, (all, key: string) => {
       const k = key.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
       if (!(k in vars)) return all;
       if (!vars[k]) emptied = true;
-      return vars[k];
+      return vars[k] ?? "";
     });
     return emptied ? null : out;
   });

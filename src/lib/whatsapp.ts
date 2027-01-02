@@ -19,7 +19,9 @@ import type { Business } from "@/lib/types";
  *   WHATSAPP_TEMPLATE_LANG     idioma dos modelos (padrão: pt_BR)
  *   WHATSAPP_API_VERSION       versão da Graph API (padrão: v23.0)
  *
- * Os textos dos modelos para cadastrar na Meta estão em docs/whatsapp-modelos.md.
+ *   WHATSAPP_BUSINESS_ACCOUNT_ID id da conta do WhatsApp, usado só na tela /admin/whatsapp
+ *
+ * Os textos dos modelos estão em src/lib/whatsappSetup.ts (a tela /admin/whatsapp cadastra na Meta).
  * Eles são fixos: a Meta só aceita como "Utilidade" (barato) um modelo com o assunto claro.
  * Um modelo com uma variável só, com o texto livre do dono, vira "Marketing" (perto de 9x mais caro).
  * O texto que o dono edita em Ajustes vale para o botão que abre o WhatsApp dele.
@@ -50,7 +52,7 @@ export function toWhatsappNumber(phone: string | null | undefined): string | nul
 }
 
 /** A Meta não aceita variável vazia, quebra de linha, tab nem mais de 4 espaços seguidos. */
-function param(text: string, max = 120): string {
+function param(text: string, max = 200): string {
   return text.replace(/\s+/g, " ").trim().slice(0, max) || "-";
 }
 
@@ -151,6 +153,8 @@ export type ConfirmInput = {
   startsAt: string;
   services: string;
   professional: string;
+  /** Endereço do cliente, no atendimento a domicílio */
+  customerAddress?: string | null;
 };
 
 function appointmentParams(input: ConfirmInput): string[] {
@@ -165,7 +169,9 @@ function appointmentParams(input: ConfirmInput): string[] {
     address: b.address,
     phone: b.phone,
   });
-  return [v.nome, v.estabelecimento, v.data, v.hora, v.servico, v.profissional, contactOf(v.telefone, b.name)];
+  // A domicílio, o endereço vai junto do serviço (o modelo aprovado pela Meta é fixo)
+  const service = input.customerAddress ? `${v.servico}, no seu endereço (${input.customerAddress})` : v.servico;
+  return [v.nome, v.estabelecimento, v.data, v.hora, service, v.profissional, contactOf(v.telefone, b.name)];
 }
 
 /**

@@ -12,6 +12,7 @@ import { SellButton, type SaleProduct } from "@/components/SellButton";
 import type { Professional } from "@/lib/types";
 import { DoneButton } from "@/components/DoneButton";
 import { paymentLabel, revenueOf } from "@/lib/cash";
+import { mapsLink } from "@/lib/address";
 import { confirmVars, renderConfirm, renderReminder } from "@/lib/messages";
 import { ReminderButton } from "@/components/ReminderButton";
 import { remindedAppointments } from "@/lib/reminded";
@@ -29,11 +30,15 @@ type Appt = {
   paid_cents: number | null;
   payment_method: string | null;
   notes: string | null;
+  customer_address?: string | null;
   source: string;
   recurring_id: string | null;
   customer_id: string | null;
   customers: { name: string; phone: string; no_reminders?: boolean } | null;
   review_token?: string;
+  prepay_status?: "awaiting" | "informed" | "received" | "waived" | "expired" | null;
+  prepay_cents?: number | null;
+  prepay_due_at?: string | null;
 };
 
 type SaleItem = { id: string; appointment_id: string; name: string; qty: number; unit_price_cents: number };
@@ -46,11 +51,12 @@ const STATUS: Record<Appt["status"], { label: string; cls: string }> = {
   cancelled: { label: "Cancelado", cls: "bg-slate-200 text-slate-600" },
 };
 
-function StatusButton({ id, status, label, className }: { id: string; status: string; label: string; className: string }) {
+function StatusButton({ id, status, label, className, prepay }: { id: string; status: string; label: string; className: string; prepay?: "received" | "waived" }) {
   return (
     <form action={setAppointmentStatus}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
+      {prepay && <input type="hidden" name="prepay" value={prepay} />}
       <button className={`${className} px-3 py-1.5 text-xs`}>{label}</button>
     </form>
   );
@@ -68,7 +74,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
   const to = localToDate(addDays(day, 1), "00:00", tz).toISOString();
 
   const reviewsOn = business.reviews_enabled === true;
-  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone${business.reminder_enabled ? ", no_reminders" : ""})${reviewsOn ? ", review_token" : ""}`;
+  const SELECT = `id, professional_id, starts_at, ends_at, status, services_label, price_cents, paid_cents, payment_method, notes, source, recurring_id, customer_id, customers(name, phone${business.reminder_enabled ? ", no_reminders" : ""})${reviewsOn ? ", review_token" : ""}${business.prepay_enabled !== undefined ? ", prepay_status, prepay_cents, prepay_due_at" : ""}${business.home_service_mode !== undefined ? ", customer_address" : ""}`;
   const todayStart = localToDate(today, "00:00", tz).toISOString();
 
   // Tudo em paralelo: só os horários esperam a reserva dos clientes fixos.
@@ -179,6 +185,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                 <li key={a.id}>
                   <Link href={q(d)} className="text-amber-900 underline">
                     {weekdayName(d, true)} {dayLabel(d)} às {timeLabel(a.starts_at, tz)}: {a.customers?.name} ({a.services_label})
+                    {a.prepay_status === "awaiting" && " · esperando o Pix"}
+                    {a.prepay_status === "informed" && " · avisou que fez o Pix"}
                   </Link>
                 </li>
               );
@@ -231,6 +239,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
           {list.map((a) => {
             const st = STATUS[a.status];
             const phone = a.customers?.phone ?? "";
+            const waitingPix = a.status === "pending" && (a.prepay_status === "awaiting" || a.prepay_status === "informed");
+            const pixAmount = a.prepay_cents ? ` de ${formatMoney(a.prepay_cents)}` : "";
             const hasPhone = /^\d{8,}$/.test(phone);
             return (
               <li key={a.id} className={`card ${a.status === "cancelled" ? "opacity-60" : ""}`}>
@@ -247,6 +257,12 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                         <p className="font-semibold">Cliente</p>
                       )}
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
+                      {a.prepay_status === "received" && a.status !== "cancelled" && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">Pix{pixAmount} recebido antes</span>
+                      )}
+                      {a.prepay_status === "expired" && a.status === "cancelled" && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Não fez o Pix no prazo</span>
+                      )}
                       {a.customer_id && loyalty.has(a.customer_id) && a.status !== "cancelled" && (
                         (loyalty.get(a.customer_id)?.stamps ?? 0) >= goal ? (
                           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">🎁 Tem prêmio</span>
@@ -272,6 +288,12 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       )}
                       {profs.length > 1 && <> · com {profName(a.professional_id)}</>}
                     </p>
+                    {a.customer_address && (
+                      <p className="mt-0.5 text-sm text-slate-700">
+                        🏠 {a.customer_address}{" "}
+                        <a href={mapsLink(a.customer_address)} target="_blank" rel="noreferrer" className="whitespace-nowrap font-medium text-sky-700 hover:underline">Abrir no mapa</a>
+                      </p>
+                    )}
                     {hasPhone && (
                       <p className="flex flex-wrap gap-x-4 gap-y-1">
                         <a href={whatsappLink(phone)} target="_blank" className="text-sm text-emerald-700 hover:underline">
@@ -284,7 +306,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                             href={whatsappLink(phone, renderConfirm(business.whatsapp_confirm_text, confirmVars({
                               customerName: a.customers?.name ?? "", startsAt: a.starts_at, timezone: tz,
                               services: a.services_label, professional: profName(a.professional_id),
-                              businessName: business.name, address: business.address, phone: business.phone,
+                              businessName: business.name, address: business.address, phone: business.phone, customerAddress: a.customer_address,
                             })))}
                           >
                             📩 Enviar confirmação
@@ -296,7 +318,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                             href={whatsappLink(phone, renderReminder(business.reminder_text, confirmVars({
                               customerName: a.customers?.name ?? "", startsAt: a.starts_at, timezone: tz,
                               services: a.services_label, professional: profName(a.professional_id),
-                              businessName: business.name, address: business.address, phone: business.phone,
+                              businessName: business.name, address: business.address, phone: business.phone, customerAddress: a.customer_address,
                             })))}
                           />
                         )}
@@ -339,8 +361,22 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       </form>
                     )}
                     {a.notes && <p className="mt-1 text-sm italic text-slate-500">“{a.notes}”</p>}
+                    {waitingPix && (
+                      <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        {a.prepay_status === "informed"
+                          ? <>O cliente avisou que <b>fez o Pix{pixAmount}</b>. Confira no seu banco antes de confirmar.</>
+                          : <>Esperando o cliente fazer o <b>Pix{pixAmount}</b>{a.prepay_due_at && <> até {timeLabel(a.prepay_due_at, tz)}</>}. Depois disso o horário é liberado.</>}
+                      </p>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {a.status === "pending" && (
+                      {waitingPix && (
+                        <>
+                          <StatusButton id={a.id} status="confirmed" prepay="received" label="Recebi o Pix, confirmar" className="btn-primary" />
+                          <StatusButton id={a.id} status="confirmed" prepay="waived" label="Aceitar sem Pix" className="btn-ghost" />
+                          <StatusButton id={a.id} status="cancelled" label="Recusar" className="btn-danger" />
+                        </>
+                      )}
+                      {a.status === "pending" && !waitingPix && (
                         <>
                           <StatusButton id={a.id} status="confirmed" label="Aceitar" className="btn-primary" />
                           <StatusButton id={a.id} status="cancelled" label="Recusar" className="btn-danger" />
@@ -349,7 +385,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/painel">)
                       {a.status === "confirmed" && (
                         <>
                           {business.ask_payment || pkgOf(a.customer_id) ? (
-                            <DoneButton id={a.id} priceCents={a.price_cents} packageLabel={pkgOf(a.customer_id) ? `${pkgOf(a.customer_id)!.name} (${remainingLabel(pkgOf(a.customer_id)!)})` : undefined} />
+                            <DoneButton id={a.id} priceCents={a.price_cents} prepaidCents={a.prepay_status === "received" ? a.prepay_cents : null} packageLabel={pkgOf(a.customer_id) ? `${pkgOf(a.customer_id)!.name} (${remainingLabel(pkgOf(a.customer_id)!)})` : undefined} />
                           ) : (
                             <StatusButton id={a.id} status="done" label="✓ Concluir" className="btn-dark" />
                           )}

@@ -20,7 +20,7 @@ const RETURNS_PER_RUN = 5; // por estabelecimento, para não disparar tudo de um
 
 type Admin = ReturnType<typeof createAdminClient>;
 type Appt = {
-  id: string; business_id: string; customer_id: string | null; starts_at: string; created_at: string; services_label: string;
+  id: string; business_id: string; customer_id: string | null; starts_at: string; created_at: string; services_label: string; customer_address?: string | null;
   customers: { name: string; phone: string; no_reminders: boolean } | null;
   professionals: { name: string } | null;
 };
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     const minutes = b.reminder_minutes?.length ? b.reminder_minutes : [120];
     const { data: appts } = await admin
       .from("appointments")
-      .select("id, business_id, customer_id, starts_at, created_at, services_label, customers(name, phone, no_reminders), professionals(name)")
+      .select(`id, business_id, customer_id, starts_at, created_at, services_label, customers(name, phone, no_reminders), professionals(name)${b.home_service_mode !== undefined ? ", customer_address" : ""}`)
       .eq("business_id", b.id).eq("status", "confirmed")
       .gt("starts_at", now.toISOString())
       .lte("starts_at", new Date(now.getTime() + Math.max(...minutes) * 60000).toISOString())
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
       if (!id) continue;
       const result = await sendReminder({
         business: b, appointmentId: a.id, customerName: c.name, phone: c.phone,
-        startsAt: a.starts_at, services: a.services_label, professional: a.professionals?.name ?? "",
+        startsAt: a.starts_at, services: a.services_label, professional: a.professionals?.name ?? "", customerAddress: a.customer_address,
       });
       await finish(admin, id, result);
       if (result === "sent") stats.reminders++; else stats.failed++;

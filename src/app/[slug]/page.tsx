@@ -109,6 +109,8 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
           today={dateKey(new Date(), business.timezone)}
           maxDays={business.max_advance_days}
           extra={getSegment(business.business_type).bookingExtra ?? null}
+          homeMode={business.home_service_mode ?? "off"}
+          businessAddress={business.address}
         />
       )}
 

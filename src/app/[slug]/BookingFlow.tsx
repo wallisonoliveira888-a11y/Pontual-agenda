@@ -1,9 +1,12 @@
 "use client";
 
 import { stampDots } from "@/lib/loyalty";
-import { useState, useTransition } from "react";
-import { bookAppointment, publicSlots, type BookResult } from "./actions";
-import type { Combo, Service } from "@/lib/types";
+import { useEffect, useState, useTransition } from "react";
+import { bookAppointment, getPrepay, publicSlots, type BookResult } from "./actions";
+import { PixPayment } from "./PixPayment";
+import type { Prepay } from "@/lib/pix";
+import type { Combo, HomeServiceMode, Service } from "@/lib/types";
+import { ADDRESS_MAX, cleanAddress } from "@/lib/address";
 import { summarize } from "@/lib/slots";
 import { formatDuration, formatMoney, whatsappLink } from "@/lib/format";
 import { addDays, dayLabel, longDayLabel, timeLabel, weekday, weekdayName } from "@/lib/time";
@@ -21,20 +24,21 @@ function maskPhone(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-/** Nome e telefone salvos da última vez (para o cliente não digitar de novo). */
-function readSaved(): { name: string; phone: string } {
-  if (typeof window === "undefined") return { name: "", phone: "" };
+/** Nome, telefone e endereço salvos da última vez (para o cliente não digitar de novo). */
+function readSaved(): { name: string; phone: string; address: string } {
+  const empty = { name: "", phone: "", address: "" };
+  if (typeof window === "undefined") return empty;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    return { name: saved?.name ?? "", phone: saved?.phone ?? "" };
+    return { name: saved?.name ?? "", phone: saved?.phone ?? "", address: saved?.address ?? "" };
   } catch {
-    return { name: "", phone: "" };
+    return empty;
   }
 }
 
-function googleCalendarLink(title: string, start: string, end: string, details: string) {
+function googleCalendarLink(title: string, start: string, end: string, details: string, location: string | null) {
   const f = (s: string) => new Date(s).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const p = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${f(start)}/${f(end)}`, details });
+  const p = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${f(start)}/${f(end)}`, details, ...(location ? { location } : {}) });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 
@@ -52,6 +56,9 @@ export function BookingFlow(props: {
   maxDays: number;
   /** Pergunta a mais do ramo (ex.: veículo e placa no automotivo) */
   extra?: { label: string; placeholder: string } | null;
+  /** Atendimento a domicílio: desligado, só a domicílio, ou o cliente escolhe */
+  homeMode: HomeServiceMode;
+  businessAddress: string | null;
 }) {
   const [step, setStep] = useState<Step>("services");
   const [selected, setSelected] = useState<string[]>([]);
@@ -62,8 +69,11 @@ export function BookingFlow(props: {
   const [name, setName] = useState(() => readSaved().name);
   const [phone, setPhone] = useState(() => readSaved().phone);
   const [extra, setExtra] = useState("");
+  const [address, setAddress] = useState(() => readSaved().address);
+  const [place, setPlace] = useState<"shop" | "home" | null>(props.homeMode === "both" ? null : props.homeMode === "only" ? "home" : "shop");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Extract<BookResult, { ok: true }> | null>(null);
+  const [prepay, setPrepay] = useState<Prepay | null>(null);
   const [loadingSlots, startSlots] = useTransition();
   const [booking, startBooking] = useTransition();
 
@@ -73,6 +83,32 @@ export function BookingFlow(props: {
   const prof = props.professionals.find((p) => p.id === professionalId);
   const weekdays = prof ? prof.weekdays : props.openWeekdays;
   const days = Array.from({ length: Math.min(props.maxDays + 1, 60) }, (_, i) => addDays(props.today, i));
+
+  // Reserva esperando o Pix: continua aqui mesmo se o celular recarregar a página ao voltar do banco
+  const prepayKey = `pontual:pix:${props.slug}`;
+  const { slug } = props;
+  useEffect(() => {
+    let id: string | null = null;
+    try { id = localStorage.getItem(prepayKey); } catch {}
+    if (!id) return;
+    getPrepay(slug, id).then((p) => {
+      const open = p && new Date(p.starts_at) > new Date() && (p.status === "pending" || p.status === "confirmed" || p.prepay_status === "expired");
+      if (open) setPrepay(p);
+      if (!open || p.status === "confirmed") {
+        try { localStorage.removeItem(prepayKey); } catch {}
+      }
+    }).catch(() => {});
+  }, [slug, prepayKey]);
+
+  function restart() {
+    try { localStorage.removeItem(prepayKey); } catch {}
+    setPrepay(null);
+    setSelected([]);
+    setDate(null);
+    setTime(null);
+    setResult(null);
+    setStep("services");
+  }
 
   function pickDate(d: string) {
     setDate(d);
@@ -94,16 +130,24 @@ export function BookingFlow(props: {
     if (name.trim().length < 2) return setError("Informe seu nome.");
     if (phone.replace(/\D/g, "").length < 10) return setError("Informe seu WhatsApp com DDD.");
     if (props.extra && extra.trim().length < 2) return setError(`Informe: ${props.extra.label.toLowerCase()}.`);
+    if (!place) return setError("Escolha onde vai ser o atendimento.");
+    if (place === "home" && !cleanAddress(address)) return setError("Informe o endereço completo, com número e bairro.");
     startBooking(async () => {
       const r = await bookAppointment({
         slug: props.slug, date: date!, time: time!, serviceIds: selected, professionalId, name, phone,
         extra: props.extra ? extra.trim() : undefined,
+        address: place === "home" ? address : undefined,
       });
       if (!r.ok) {
         setError(r.error);
         return;
       }
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, phone })); } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, phone, address: place === "home" ? address.trim() : readSaved().address })); } catch {}
+      if (r.prepay) {
+        try { localStorage.setItem(prepayKey, r.prepay.id); } catch {}
+        setPrepay(r.prepay);
+        return;
+      }
       setResult(r);
       setStep("done");
     });
@@ -112,6 +156,16 @@ export function BookingFlow(props: {
   const back = (to: Step) => (
     <button type="button" onClick={() => { setError(null); setStep(to); }} className="text-sm text-slate-500 hover:text-navy">‹ Voltar</button>
   );
+
+  // ---------------- Pix antecipado (cliente que já faltou) ----------------
+  if (prepay) {
+    return (
+      <PixPayment
+        key={prepay.id} slug={props.slug} initial={prepay} businessName={props.businessName}
+        businessPhone={props.businessPhone} timezone={props.timezone} customerName={name.trim()} onRestart={restart}
+      />
+    );
+  }
 
   // ---------------- Concluído ----------------
   if (step === "done" && result) {
@@ -129,6 +183,7 @@ export function BookingFlow(props: {
           <p className="font-semibold first-letter:uppercase">{longDayLabel(date!)} às {timeLabel(result.startsAt, props.timezone)}</p>
           <p>{result.services}{result.priceCents !== null && <> · {formatMoney(result.priceCents)}</>}</p>
           <p className="text-slate-500">com {result.professional}</p>
+          {place === "home" && <p className="mt-1">🏠 No seu endereço: {address.trim()}</p>}
         </div>
         {result.loyalty && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -144,7 +199,7 @@ export function BookingFlow(props: {
         <div className="flex flex-col gap-2">
           <a
             className="btn-ghost" target="_blank"
-            href={googleCalendarLink(`${result.services} - ${props.businessName}`, result.startsAt, result.endsAt, `Com ${result.professional}`)}
+            href={googleCalendarLink(`${result.services} - ${props.businessName}`, result.startsAt, result.endsAt, `Com ${result.professional}`, place === "home" ? address.trim() : props.businessAddress)}
           >
             Salvar na minha agenda
           </a>
@@ -153,7 +208,7 @@ export function BookingFlow(props: {
           )}
           <button
             type="button" className="text-sm text-slate-500 hover:text-navy"
-            onClick={() => { setSelected([]); setDate(null); setTime(null); setResult(null); setStep("services"); }}
+            onClick={restart}
           >
             Marcar outro horário
           </button>
@@ -334,13 +389,37 @@ export function BookingFlow(props: {
             <input id="extra" className="input" maxLength={120} placeholder={props.extra.placeholder} value={extra} onChange={(e) => setExtra(e.target.value)} />
           </div>
         )}
+        {props.homeMode === "both" && (
+          <fieldset>
+            <legend className="label">Onde vai ser o atendimento?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([["shop", "No estabelecimento"], ["home", "No meu endereço"]] as const).map(([value, label]) => (
+                <label key={value} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-semibold has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+                  <input type="radio" name="onde" checked={place === value} onChange={() => setPlace(value)} className="accent-coral" />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {place === "shop" && props.businessAddress && <p className="hint mt-1">{props.businessAddress}</p>}
+          </fieldset>
+        )}
+        {place === "home" && (
+          <div>
+            <label className="label" htmlFor="endereco">Endereço para o atendimento</label>
+            <textarea
+              id="endereco" className="input" rows={2} maxLength={ADDRESS_MAX} autoComplete="street-address"
+              placeholder="Rua, número, bairro, cidade" value={address} onChange={(e) => setAddress(e.target.value)}
+            />
+            <p className="hint mt-1">O atendimento é feito aí. Se precisar, coloque complemento ou ponto de referência.</p>
+          </div>
+        )}
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <button type="button" className="btn-primary w-full py-3 text-base" disabled={booking} onClick={confirm}>
         {booking ? "Confirmando..." : props.mode === "approval" ? "Enviar pedido" : "Confirmar agendamento"}
       </button>
       <p className="text-center text-xs text-slate-500">
-        Ao confirmar, você concorda que {props.businessName} use seu nome e WhatsApp para cuidar deste agendamento e
+        Ao confirmar, você concorda que {props.businessName} use seu nome{place === "home" ? ", WhatsApp e endereço" : " e WhatsApp"} para cuidar deste agendamento e
         mandar mensagens sobre ele, como confirmação e lembretes. Veja a{" "}
         <a href="/privacidade#clientes" target="_blank" className="underline">Política de Privacidade</a>.
       </p>
